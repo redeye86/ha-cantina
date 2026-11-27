@@ -72,6 +72,71 @@ kurz vor der 15-Uhr-Bestellgrenze ein frischer Abruf per Automation auslösen.
    Bestellseite). Basis-URL nur ändern, falls eine andere Stadt/Domain
    genutzt wird.
 
+## Kompatible Instanzen
+
+OPC betreibt mehrere, äußerlich ähnliche Produkte. Unterstützt wird nur die
+aktuelle **OPC WebApp** (Version 2.8.x). So erkennt man sie:
+
+- die Login-Seite liegt unter `<basis-url>/login` und zeigt unten "OPC®
+  WebApp",
+- im Seitenquelltext steht `OPC.WebApp.LoginPage`.
+
+**Nicht** unterstützt werden "Menüdispo" (Seitentitel "Menüdispo" oder
+"Version 1.8.x" in der Fußzeile) und die alte "WebBestellung" unter
+`www.opc-asp.de/<kunde>/` ohne `/login`. Viele alte
+`www.opc-asp.de/<kunde>`-Adressen leiten inzwischen auf eine neue
+`<kunde>.ddns.opc-asp.de`-Instanz um. Dann diese neue Adresse als Basis-URL
+eintragen.
+
+Die folgende Liste ist **nicht vollständig**. Sie enthält Instanzen, die
+öffentlich auffindbar sind und technisch zur WebApp passen (Stand November
+2026). Mit Login getestet ist bisher nur Paderborn. Rückmeldungen zu
+weiteren Instanzen sind willkommen, gerne als Issue.
+
+Legende: ✅ öffentlicher Speiseplan wird vom Parser gelesen · 🔒 Speiseplan
+nur nach Login sichtbar · ○ öffentlich keine Angebote sichtbar
+
+**Kommunen / Schulträger**
+
+| Instanz | Basis-URL | |
+|---|---|---|
+| Stadt Paderborn | `https://schulessen-bestellung.lspb.de` | 🔒 mit Login getestet |
+| Stadt Ibbenbüren | `https://ibbenbueren.ddns.opc-asp.de` | 🔒 |
+| Stadt Heidelberg | `https://heidelberg.ddns.opc-asp.de` | ○ |
+| Stadt Hückelhoven | `https://hueckelhoven.ddns.opc-asp.de` | 🔒 |
+| Kreisverwaltung Germersheim (u.a. EG Wörth, IGS Wörth, Goethe-Gymnasium Germersheim) | `https://kv-germersheim.ddns.opc-asp.de` | 🔒 |
+| Bad Driburg | `https://bad-driburg.ddns.opc-asp.de` | ○ |
+| Spelle | `https://spelle.ddns.opc-asp.de` | ○ |
+| KV Südwestpfalz | `https://kv-swp.ddns.opc-asp.de` | ○ |
+| KVLH | `https://www.opc-asp.de/kvrpk` | ○ |
+
+**Schulen**
+
+| Instanz | Basis-URL | |
+|---|---|---|
+| Franz-Stock-Gymnasium Arnsberg | `https://fsg-arnsberg.ddns.opc-asp.de` | ✅ |
+| EG Halle | `https://eg-halle.ddns.opc-asp.de` | ✅ |
+| Staatl. Realschule Coburg II | `https://rs-coburg.ddns.opc-asp.de` | ✅ |
+| Schulstiftung Seligenthal | `https://st.dns.opc-asp.de` | ✅ |
+| Mensa KFG Bonn | `https://kfgbonn.ddns.opc-asp.de` | ✅ |
+| Sekundarschule Borchen | `https://sebo.ddns.opc-asp.de` | ✅ |
+| Mensa Altenerding | `https://mensa-altenerding.ddns.opc-asp.de` | ✅ |
+| GeS Mittelkreis Goch | `https://ges-mittelkreis-goch.ddns.opc-asp.de` | ○ |
+
+**Caterer** (beliefern mehrere Schulen)
+
+| Instanz | Basis-URL | |
+|---|---|---|
+| FPS-Catering (u.a. Sophie-Opel-Schule, Neubergschule Neckarsulm) | `https://fps-catering.ddns.opc-asp.de` | ○ |
+| Partyfeuerwehr (u.a. Lilienthal-Gymnasium) | `https://partyfeuerwehr.ddns.opc-asp.de` | 🔒 |
+| Marcus Beran | `https://marcus-beran.ddns.opc-asp.de` | ○ |
+| HesseWirtschaft GmbH | `https://hessewirtschaft.ddns.opc-asp.de` | 🔒 |
+
+Bekannte **nicht kompatible** Instanzen: Menüdispo (u.a. Marsberg,
+Esterwegen, ACG Bonn, OHS Herford, St. Hildegard Ulm, GS Reichshof, Mensa
+Biberach) sowie die alte WebBestellung (u.a. JFD Rheine, IGS
+Mainz-Hechtsheim, Ursulinenrealschule Köln).
+
 ## Beispiel-Automation
 
 Ruft kurz vor der Bestellgrenze (15:00 Uhr) frische Daten ab und warnt, falls
@@ -158,7 +223,8 @@ logger:
   geparst (es gibt keine offizielle/dokumentierte JSON-API für den
   Menüplan). Ändert OPC AG das Frontend grundlegend, kann das Parsing
   brechen – bitte in diesem Fall ein Issue öffnen.
-- Getestet gegen die Instanz der Stadt Paderborn. Rückmeldungen zu anderen
+- Mit Login getestet ist bisher nur die Instanz der Stadt Paderborn, siehe
+  [Kompatible Instanzen](#kompatible-instanzen). Rückmeldungen zu anderen
   Städten/Domains sind willkommen.
 
 ## Lizenz
