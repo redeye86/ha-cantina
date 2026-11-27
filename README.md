@@ -107,6 +107,7 @@ title: Schulessen Menüplan
 content: >
   {% for day in state_attr('sensor.schulessen_menueplan', 'days') %}
   **{{ day.weekday }}, {{ day.date }}**
+  {% if day.note %}- _{{ day.note }}_{% endif %}
   {% for o in day.options %}
   - {{ '✅' if o.ordered else '▫️' }} {{ o.column }}: {{ o.description }} ({{ o.price }})
   {% endfor %}
@@ -128,6 +129,27 @@ content: >
   {% for o in state_attr('sensor.schulessen_bestellt_heute', 'options') %}
   - {{ '✅' if o.ordered else '▫️' }} {{ o.column }}: {{ o.description }} ({{ o.price }})
   {% endfor %}
+```
+
+## Tage ohne Mensaverpflegung
+
+Ist an einem Tag keine Schule, schreibt das Portal in jede Menü-Spalte z.B.
+"keine Mensaverpflegung". Solche Einträge gelten nicht als Gericht: Der Tag
+hat dann keine Angebote, wird bei "nächster Schultag" übersprungen und löst
+**keine** "nicht bestellt"-Warnung aus. Im Attribut `days` von
+`sensor.schulessen_menueplan` taucht der Tag trotzdem auf, mit leeren
+`options` und dem Hinweistext im Feld `note`.
+
+Erkannt werden Texte wie "keine Mensaverpflegung", "kein Essen/Angebot",
+"geschlossen", "Ferien", "Feiertag" oder "Speiseplan folgt". Zeigt das Portal
+einen anderen Text (z.B. für eine Woche, deren Speiseplan noch nicht steht)
+und wird dafür trotzdem gewarnt, hilft das Debug-Log: Es enthält für jede
+Spalte den gelesenen Text.
+
+```yaml
+logger:
+  logs:
+    custom_components.schulessen_lspb: debug
 ```
 
 ## Hinweise / Grenzen

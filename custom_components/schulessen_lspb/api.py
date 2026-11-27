@@ -20,6 +20,18 @@ _LOGGER = logging.getLogger(__name__)
 PRICE_RE = re.compile(r"(\d+,\d{2})\s*€")
 DATE_RE = re.compile(r"(\d{2}\.\d{2}\.\d{4})")
 
+# Texts the backend puts into a slot when there is nothing to order on that
+# day (e.g. no school: "keine Mensaverpflegung" in every menu column). Such
+# a slot is a notice, not a dish - treating it as an offer would make the
+# day look orderable-but-not-ordered and trigger the "nicht bestellt" warning.
+NO_SERVICE_RE = re.compile(
+    r"keine?\s+(mensa)?verpflegung"
+    r"|kein(e|en)?\s+(essen|angebot|ausgabe|mittagessen|speiseplan)"
+    r"|geschlossen|ferien|feiertag|unterrichtsfrei"
+    r"|(speiseplan|menüplan|menü|angebot)\s+(folgt|in\s+vorbereitung|noch\s+nicht)",
+    re.IGNORECASE,
+)
+
 # "angebot_bestellt" marks a still-editable ordered item; once the ordering
 # deadline (15:00 the day before) passes, the same item switches to
 # "angebot_bestnoedit" (bestellt, nicht editierbar) instead. Both mean
@@ -100,6 +112,9 @@ class MenuDay:
     the_date: date
     weekday: str
     options: list[MenuOption] = field(default_factory=list)
+    # Non-orderable notices found in the menu slots (e.g. "keine
+    # Mensaverpflegung"), deduplicated, in column order.
+    notes: list[str] = field(default_factory=list)
 
     @property
     def ordered_options(self) -> list[MenuOption]:
@@ -219,9 +234,16 @@ class SchulessenClient:
                 column_el = cell.find(class_="angebot-spalte-name")
                 column = column_el.get_text(strip=True) if column_el else ""
 
+                _LOGGER.debug("%s %s: Spalte %r -> %r", weekday_text, the_date, column, description)
+
                 if description == column:
                     # Empty slot: the placeholder just repeats the column
                     # name (e.g. "Menü 3") instead of a real dish.
+                    continue
+
+                if NO_SERVICE_RE.search(description):
+                    if description not in day.notes:
+                        day.notes.append(description)
                     continue
 
                 price_match = PRICE_RE.search(cell.get_text(" ", strip=True))

@@ -19,6 +19,7 @@ def _day_to_dict(day) -> dict:
         "date": day.the_date.isoformat(),
         "weekday": day.weekday,
         "has_order": day.has_order,
+        "note": ", ".join(day.notes) or None,
         "options": [
             {
                 "column": o.column,
@@ -144,7 +145,10 @@ class SchulessenMenuplanSensor(_BaseSchulessenSensor):
     @property
     def extra_state_attributes(self) -> dict:
         days = sorted_from(self.coordinator.data or [])
-        return {"days": [_day_to_dict(d) for d in days if d.has_offers]}
+        # Days without offers but with a notice (e.g. "keine
+        # Mensaverpflegung") are listed too, so a dashboard can show why
+        # there is nothing to order; they have empty `options` and a `note`.
+        return {"days": [_day_to_dict(d) for d in days if d.has_offers or d.notes]}
 
 
 class SchulessenAdvanceOrdersSensor(_BaseSchulessenSensor):
