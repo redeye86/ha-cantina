@@ -1,0 +1,21 @@
+# Ruft kurz vor der Bestellgrenze frische Daten ab und warnt, falls für den
+# nächsten Schultag noch nichts bestellt wurde. Uhrzeit an die Bestellfrist
+# der eigenen Instanz anpassen (Paderborn: 15:00 am Vortag).
+# Als Blueprint mit Auswahlfeldern: blueprints/automation/cantina/nicht_bestellt.yaml
+alias: Erinnerung Schulessen nicht bestellt
+triggers:
+  - trigger: time
+    at: "14:45:00"
+actions:
+  - action: cantina.refresh
+  - delay: "00:00:10"
+  - condition: state
+    entity_id: binary_sensor.schulessen_nicht_bestellt
+    state: "on"
+  - action: notify.mobile_app_dein_handy
+    data:
+      title: Schulessen
+      message: >
+        Für {{ state_attr('sensor.schulessen_naechster_schultag', 'weekday') }}
+        wurde noch nichts bestellt!
+mode: single

@@ -1,0 +1,21 @@
+# Sonntagabends eine Übersicht der kommenden Woche: was bestellt ist und an
+# welchen Tagen noch etwas fehlt.
+alias: Schulessen Wochenplan
+triggers:
+  - trigger: time
+    at: "18:00:00"
+conditions:
+  - condition: time
+    weekday: [sun]
+actions:
+  - action: cantina.refresh
+  - delay: "00:00:10"
+  - action: notify.mobile_app_dein_handy
+    data:
+      title: Schulessen diese Woche
+      message: |
+        {%- for day in (state_attr('sensor.schulessen_menueplan', 'days') or [])[:5] %}
+        {%- set ordered = day.options | selectattr('ordered') | map(attribute='description') | list %}
+        {{ day.weekday[:2] }}: {% if day.note %}{{ day.note }}{% elif ordered %}{{ ordered | join(', ') }}{% else %}⚠️ nichts bestellt{% endif %}
+        {%- endfor %}
+mode: single

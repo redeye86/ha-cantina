@@ -1,6 +1,6 @@
-"""Constants for the Schulessen (OPC WebApp) integration."""
+"""Constants for the Cantina (OPC WebApp) integration."""
 
-DOMAIN = "schulessen_lspb"
+DOMAIN = "cantina"
 
 CONF_KARTENNUMMER = "kartennummer"
 CONF_BASE_URL = "base_url"

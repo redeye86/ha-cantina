@@ -1,10 +1,12 @@
-# Schulessen (OPC WebApp) – Home Assistant Integration
+# Cantina (OPC WebApp) – Home Assistant Integration
 
-Liest den Menüplan und den Bestellstatus aus der "OPC WebApp" (z.B.
-`schulessen-bestellung.lspb.de` der Stadt Paderborn) aus. Dieses System wird
-von OPC AG an viele deutsche Kommunen für die Schulessen-Bestellung
-lizenziert – die Basis-URL ist daher konfigurierbar, andere Städte mit dem
-gleichen Backend sollten ebenfalls funktionieren.
+Liest den Menüplan und den Bestellstatus aus der "OPC WebApp" aus, über die
+viele Kommunen, Schulen und Caterer in Deutschland die Schulessen-Bestellung
+abwickeln (z.B. `schulessen-bestellung.lspb.de` der Stadt Paderborn). Die
+Basis-URL ist konfigurierbar, siehe [Kompatible Instanzen](#kompatible-instanzen).
+
+> Früher hieß die Integration `schulessen_lspb` (Repo `ha-schulessen-lspb`).
+> Wer von dort kommt: siehe [Umstieg von `schulessen_lspb`](#umstieg-von-schulessen_lspb).
 
 ## Funktionsumfang
 
@@ -18,29 +20,8 @@ könnte.
   automatisch das des nächsten Schultags (Umschalt-Stunde einstellbar über
   die Integrations-Optionen). Zustand ist nur der Gerichtname; `date`,
   `weekday` und `is_today` liegen als Attribute daneben, damit man sie in
-  einer Karte frei formatieren kann, z.B.:
-
-  Achtung: die native `title:`-Zeile einer Markdown-Karte wird NICHT
-  templated - eine feste Überschrift wie "Dein Gericht heute" wird also nach
-  dem Umschalten falsch. Die Überschrift muss deshalb in `content` selbst
-  gebaut werden, z.B. mit `is_today`:
-
-  Das `date`-Attribut ist ISO-Format (`YYYY-MM-DD`); mit `strptime` lässt
-  sich das nach `DD.MM.YYYY` umformatieren:
-
-  ```yaml
-  type: markdown
-  content: >
-    {% set s = 'sensor.schulessen_bestellt_heute' %}
-    {% set d = strptime(state_attr(s, 'date'), '%Y-%m-%d').strftime('%d.%m.%Y') %}
-    ## Dein Gericht {{ 'heute' if state_attr(s, 'is_today') else 'am ' +
-    state_attr(s, 'weekday') }} ({{ d }})
-
-    {% for o in state_attr(s, 'options') %}{% if o.ordered %}
-    **{{ o.column }}**: {{ o.description }}
-
-    {% endif %}{% endfor %}
-  ```
+  einer Karte frei formatieren kann (fertige Karte:
+  [`aktuelles_essen.yaml`](examples/cards/aktuelles_essen.yaml)).
 - **`sensor.schulessen_naechster_schultag`** – bestelltes Gericht (oder
   "Nichts bestellt") für den nächsten Tag mit Angeboten.
 - **`sensor.schulessen_menueplan`** – Liste aller kommenden Tage (aktuelle +
@@ -54,7 +35,7 @@ könnte.
 
 Die Integration bestellt nichts – sie liest nur.
 
-## Action: `schulessen_lspb.refresh`
+## Action: `cantina.refresh`
 
 Ruft den Menüplan sofort neu ab, statt auf das reguläre Abfrageintervall zu
 warten (Standard: alle 4 Stunden, einstellbar über die Integrations-Optionen).
@@ -65,12 +46,16 @@ kurz vor der 15-Uhr-Bestellgrenze ein frischer Abruf per Automation auslösen.
 
 1. Dieses Repository als "Custom Repository" (Kategorie: Integration) in
    HACS hinzufügen.
-2. "Schulessen (OPC WebApp)" installieren, Home Assistant neu starten.
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → "Schulessen
+2. "Cantina (OPC WebApp)" installieren, Home Assistant neu starten.
+3. Einstellungen → Geräte & Dienste → Integration hinzufügen → "Cantina
    (OPC WebApp)" suchen.
 4. Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
-   Bestellseite). Basis-URL nur ändern, falls eine andere Stadt/Domain
-   genutzt wird.
+   Bestellseite) und die Basis-URL der eigenen Instanz (Standard ist
+   Paderborn).
+
+Die Entities heißen unabhängig vom Integrationsnamen
+`sensor.schulessen_*` bzw. `binary_sensor.schulessen_nicht_bestellt`. Wer
+mehrere Konten einrichtet, bekommt für das zweite Konto IDs mit `_2` am Ende.
 
 ## Kompatible Instanzen
 
@@ -137,64 +122,42 @@ Esterwegen, ACG Bonn, OHS Herford, St. Hildegard Ulm, GS Reichshof, Mensa
 Biberach) sowie die alte WebBestellung (u.a. JFD Rheine, IGS
 Mainz-Hechtsheim, Ursulinenrealschule Köln).
 
-## Beispiel-Automation
+## Erinnerung als Blueprint
 
-Ruft kurz vor der Bestellgrenze (15:00 Uhr) frische Daten ab und warnt, falls
-für den nächsten Schultag noch nichts bestellt wurde:
+[![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fredeye86%2Fha-cantina%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fcantina%2Fnicht_bestellt.yaml)
 
-```yaml
-alias: Erinnerung Schulessen nicht bestellt
-trigger:
-  - platform: time
-    at: "14:45:00"
-action:
-  - service: schulessen_lspb.refresh
-  - delay: "00:00:05"
-  - condition: state
-    entity_id: binary_sensor.schulessen_nicht_bestellt
-    state: "on"
-  - service: notify.mobile_app_dein_handy
-    data:
-      title: "Schulessen"
-      message: "Für den nächsten Schultag wurde noch nichts bestellt!"
-```
+Der Blueprint [`nicht_bestellt.yaml`](blueprints/automation/cantina/nicht_bestellt.yaml)
+ruft zur gewählten Uhrzeit frische Daten ab und führt beliebige Aktionen aus
+(z.B. eine Push-Nachricht), wenn für den nächsten Schultag noch nichts bestellt
+ist. Einstellbar sind Uhrzeit, Wochentage und die Aktionen; in Texten stehen
+`{{ weekday }}` und `{{ date }}` für den betroffenen Tag bereit. Die Uhrzeit
+sollte vor der Bestellfrist der eigenen Instanz liegen (Paderborn: 15:00 am
+Vortag, andere Instanzen haben andere Fristen).
 
-## Menüplan auf dem Dashboard anzeigen
+## Beispiele: Karten und Automationen
 
-Die Sensor-*Zustände* (z.B. "10 Tage" bei `sensor.schulessen_menueplan`) sind
-bewusst kurz gehalten – Home-Assistant-Zustände sind für kurze Werte gedacht.
-Die eigentlichen Gerichte mit Datum stecken im Attribut `days` und lassen
-sich z.B. mit einer Markdown-Karte anzeigen:
+Fertige YAML-Dateien zum Kopieren liegen in [`examples/`](examples/). Karten
+im Dashboard über "Karte hinzufügen → Manuell" einfügen, Automationen über
+"Automation erstellen → Als YAML bearbeiten". `notify.mobile_app_dein_handy`
+durch das eigene Benachrichtigungsziel ersetzen.
 
-```yaml
-type: markdown
-title: Schulessen Menüplan
-content: >
-  {% for day in state_attr('sensor.schulessen_menueplan', 'days') %}
-  **{{ day.weekday }}, {{ day.date }}**
-  {% if day.note %}- _{{ day.note }}_{% endif %}
-  {% for o in day.options %}
-  - {{ '✅' if o.ordered else '▫️' }} {{ o.column }}: {{ o.description }} ({{ o.price }})
-  {% endfor %}
+| Datei | Inhalt |
+|---|---|
+| [`cards/aktuelles_essen.yaml`](examples/cards/aktuelles_essen.yaml) | Bestelltes Gericht heute bzw. ab 14 Uhr für den nächsten Schultag, mit passender Überschrift |
+| [`cards/heute_verfuegbar.yaml`](examples/cards/heute_verfuegbar.yaml) | Alle Gerichte dieses Tags, bestelltes markiert |
+| [`cards/menueplan_liste.yaml`](examples/cards/menueplan_liste.yaml) | Alle kommenden Tage mit allen Gerichten und Preisen |
+| [`cards/menueplan_tabelle.yaml`](examples/cards/menueplan_tabelle.yaml) | Kompakte Tabelle: ein Tag pro Zeile, bestelltes Gericht oder Warnung |
+| [`cards/status_kompakt.yaml`](examples/cards/status_kompakt.yaml) | Tile-Karten für Status und Vorbestellungen, Warnung nur bei Bedarf |
+| [`automations/erinnerung_nicht_bestellt.yaml`](examples/automations/erinnerung_nicht_bestellt.yaml) | Erinnerung vor der Bestellfrist (wie der Blueprint, als feste Automation) |
+| [`automations/morgens_gericht.yaml`](examples/automations/morgens_gericht.yaml) | Morgens Nachricht, was heute bestellt ist |
+| [`automations/wochenplan_sonntag.yaml`](examples/automations/wochenplan_sonntag.yaml) | Sonntagabends Wochenübersicht mit fehlenden Bestellungen |
 
-  {% endfor %}
-```
-
-Für nur das heutige (bereits bestellte) Gericht direkt als Zustand reicht
-`sensor.schulessen_bestellt_heute` bzw. für den nächsten Schultag
-`sensor.schulessen_naechster_schultag` – beide zeigen den Gerichtnamen
-direkt als Zustand, nicht als Zahl. Wollen Sie stattdessen *alle* heute
-verfügbaren Gerichte (nicht nur das bestellte) sehen, nutzen Sie das
-`options`-Attribut von `sensor.schulessen_bestellt_heute`:
-
-```yaml
-type: markdown
-title: Heute verfügbar
-content: >
-  {% for o in state_attr('sensor.schulessen_bestellt_heute', 'options') %}
-  - {{ '✅' if o.ordered else '▫️' }} {{ o.column }}: {{ o.description }} ({{ o.price }})
-  {% endfor %}
-```
+Zu den Karten: Die Sensor-*Zustände* sind bewusst kurz (z.B. "10 Tage" bei
+`sensor.schulessen_menueplan`), die Gerichte stecken in den Attributen `days`
+bzw. `options`. Die `title:`-Zeile einer Markdown-Karte wird nicht templated,
+eine wechselnde Überschrift muss deshalb in `content` stehen. `date` ist
+ISO-Format (`YYYY-MM-DD`) und lässt sich mit
+`strptime(d, '%Y-%m-%d').strftime('%d.%m.%Y')` umformatieren.
 
 ## Tage ohne Mensaverpflegung
 
@@ -214,7 +177,7 @@ Spalte den gelesenen Text.
 ```yaml
 logger:
   logs:
-    custom_components.schulessen_lspb: debug
+    custom_components.cantina: debug
 ```
 
 ## Hinweise / Grenzen
@@ -226,6 +189,23 @@ logger:
 - Mit Login getestet ist bisher nur die Instanz der Stadt Paderborn, siehe
   [Kompatible Instanzen](#kompatible-instanzen). Rückmeldungen zu anderen
   Städten/Domains sind willkommen.
+
+## Umstieg von `schulessen_lspb`
+
+Die Domain hat sich geändert, Home Assistant sieht `cantina` daher als neue
+Integration. Einmalig:
+
+1. In HACS das alte Repository entfernen (bzw. die Custom-Repository-URL auf
+   `https://github.com/redeye86/ha-cantina` ändern) und "Cantina (OPC
+   WebApp)" installieren.
+2. Unter Geräte & Dienste die alte Integration "Schulessen (OPC WebApp)"
+   löschen, danach `custom_components/schulessen_lspb` entfernen und Home
+   Assistant neu starten.
+3. "Cantina (OPC WebApp)" mit denselben Zugangsdaten neu einrichten.
+
+Die Entity-IDs bleiben dieselben (`sensor.schulessen_*`), Karten und
+Automationen funktionieren weiter. Nur die Action heißt jetzt
+`cantina.refresh` statt `schulessen_lspb.refresh`.
 
 ## Lizenz
 

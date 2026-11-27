@@ -1,0 +1,15 @@
+# Alle kommenden Tage (aktuelle + nächste Woche) mit allen Gerichten.
+# ✅ = bestellt. Tage ohne Mensaverpflegung erscheinen mit ihrem Hinweis.
+type: markdown
+title: Schulessen Menüplan
+content: |
+  {%- for day in state_attr('sensor.schulessen_menueplan', 'days') or [] %}
+  **{{ day.weekday }}, {{ strptime(day.date, '%Y-%m-%d').strftime('%d.%m.') }}**
+  {%- if day.note %}
+  - _{{ day.note }}_
+  {%- endif %}
+  {%- for o in day.options %}
+  - {{ '✅' if o.ordered else '▫️' }} {{ o.column }}: {{ o.description }}{% if o.price %} ({{ o.price }}){% endif %}
+  {%- endfor %}
+
+  {% endfor %}

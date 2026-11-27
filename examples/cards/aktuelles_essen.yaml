@@ -1,0 +1,17 @@
+# Bestelltes Gericht für heute - ab der Umschalt-Stunde (Standard 14:00)
+# automatisch für den nächsten Schultag. Die Überschrift wird im Inhalt
+# gebaut, weil die "title:"-Zeile einer Markdown-Karte nicht templated wird.
+type: markdown
+content: |
+  {%- set s = 'sensor.schulessen_bestellt_heute' %}
+  {%- if state_attr(s, 'date') %}
+  {%- set d = strptime(state_attr(s, 'date'), '%Y-%m-%d').strftime('%d.%m.%Y') %}
+  ## Dein Gericht {{ 'heute' if state_attr(s, 'is_today') else 'am ' ~ state_attr(s, 'weekday') }} ({{ d }})
+  {% for o in state_attr(s, 'options') if o.ordered %}
+  **{{ o.column }}**: {{ o.description }}
+  {% else %}
+  _Nichts bestellt._
+  {% endfor %}
+  {%- else %}
+  _Kein Speiseplan verfügbar._
+  {%- endif %}

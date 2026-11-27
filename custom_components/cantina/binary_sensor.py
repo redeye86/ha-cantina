@@ -32,6 +32,9 @@ class SchulessenNichtBestelltBinarySensor(CoordinatorEntity, BinarySensorEntity)
         super().__init__(coordinator)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_not_ordered"
+        # Fixed, documented entity ID (README examples, blueprint); HA
+        # appends _2 etc. if a second account is configured.
+        self.entity_id = "binary_sensor.schulessen_nicht_bestellt"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name="Schulessen",

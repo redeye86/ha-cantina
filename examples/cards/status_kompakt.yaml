@@ -1,0 +1,29 @@
+# Kompakter Status mit Bordmitteln (Tile-Karten): aktuelles Essen,
+# nächster Schultag, Anzahl vorbestellter Tage - plus eine Warnung, die
+# nur erscheint, wenn für den nächsten Schultag nichts bestellt ist.
+type: vertical-stack
+cards:
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: binary_sensor.schulessen_nicht_bestellt
+        state: "on"
+    card:
+      type: tile
+      entity: binary_sensor.schulessen_nicht_bestellt
+      name: Für den nächsten Schultag ist nichts bestellt!
+      color: red
+      icon: mdi:alert
+  - type: tile
+    entity: sensor.schulessen_bestellt_heute
+    name: Aktuelles Essen
+  - type: grid
+    columns: 2
+    square: false
+    cards:
+      - type: tile
+        entity: sensor.schulessen_naechster_schultag
+        name: Nächster Schultag
+      - type: tile
+        entity: sensor.schulessen_bestellungen_im_voraus
+        name: Vorbestellt

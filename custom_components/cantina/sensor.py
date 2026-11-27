@@ -71,6 +71,9 @@ class SchulessenOrderedTodaySensor(_BaseSchulessenSensor):
     def __init__(self, coordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_ordered_today"
+        # Fixed, documented entity ID (README examples, blueprint); HA
+        # appends _2 etc. if a second account is configured.
+        self.entity_id = "sensor.schulessen_bestellt_heute"
 
     def _switch_hour(self) -> int:
         return self._entry.options.get(CONF_SWITCH_HOUR, DEFAULT_SWITCH_HOUR)
@@ -110,6 +113,9 @@ class SchulessenNextSchoolDaySensor(_BaseSchulessenSensor):
     def __init__(self, coordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_next_school_day"
+        # Fixed, documented entity ID (README examples, blueprint); HA
+        # appends _2 etc. if a second account is configured.
+        self.entity_id = "sensor.schulessen_naechster_schultag"
 
     @property
     def native_value(self) -> str | None:
@@ -136,6 +142,9 @@ class SchulessenMenuplanSensor(_BaseSchulessenSensor):
     def __init__(self, coordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_menuplan"
+        # Fixed, documented entity ID (README examples, blueprint); HA
+        # appends _2 etc. if a second account is configured.
+        self.entity_id = "sensor.schulessen_menueplan"
 
     @property
     def native_value(self) -> int:
@@ -161,6 +170,9 @@ class SchulessenAdvanceOrdersSensor(_BaseSchulessenSensor):
     def __init__(self, coordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_advance_orders"
+        # Fixed, documented entity ID (README examples, blueprint); HA
+        # appends _2 etc. if a second account is configured.
+        self.entity_id = "sensor.schulessen_bestellungen_im_voraus"
 
     @property
     def native_value(self) -> int:

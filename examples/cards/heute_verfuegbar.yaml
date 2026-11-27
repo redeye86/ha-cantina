@@ -1,0 +1,9 @@
+# Alle Gerichte des aktuell relevanten Tags (nicht nur das bestellte).
+type: markdown
+title: Verfügbare Gerichte
+content: |
+  {%- for o in state_attr('sensor.schulessen_bestellt_heute', 'options') or [] %}
+  - {{ '✅' if o.ordered else '▫️' }} {{ o.column }}: {{ o.description }}{% if o.price %} ({{ o.price }}){% endif %}
+  {%- else %}
+  _Keine Angebote._
+  {%- endfor %}

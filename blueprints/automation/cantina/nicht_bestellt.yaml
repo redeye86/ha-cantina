@@ -1,0 +1,88 @@
+blueprint:
+  name: Schulessen nicht bestellt – Erinnerung
+  description: >-
+    Ruft zur gewählten Uhrzeit den Menüplan neu ab und führt die gewählten
+    Aktionen aus (z.B. eine Benachrichtigung), wenn es für den nächsten
+    Schultag Angebote gibt, aber noch nichts bestellt wurde. Benötigt die
+    Integration "Cantina (OPC WebApp)". Die Uhrzeit sollte vor der
+    Bestellfrist der eigenen Instanz liegen (Paderborn: 15:00 am Vortag).
+  domain: automation
+  source_url: https://github.com/redeye86/ha-cantina/blob/main/blueprints/automation/cantina/nicht_bestellt.yaml
+  input:
+    reminder_time:
+      name: Uhrzeit
+      description: Wann geprüft und ggf. erinnert werden soll.
+      default: "14:45:00"
+      selector:
+        time: {}
+    weekdays:
+      name: Wochentage
+      description: An welchen Tagen geprüft wird (der Tag, an dem man bestellt).
+      default: [mon, tue, wed, thu, sun]
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Montag
+              value: mon
+            - label: Dienstag
+              value: tue
+            - label: Mittwoch
+              value: wed
+            - label: Donnerstag
+              value: thu
+            - label: Freitag
+              value: fri
+            - label: Samstag
+              value: sat
+            - label: Sonntag
+              value: sun
+    not_ordered_sensor:
+      name: "Sensor \"nicht bestellt\""
+      default: binary_sensor.schulessen_nicht_bestellt
+      selector:
+        entity:
+          filter:
+            - integration: cantina
+              domain: binary_sensor
+    next_day_sensor:
+      name: "Sensor \"nächster Schultag\""
+      description: Liefert Wochentag und Datum für die Nachricht (Variablen `weekday` und `date`).
+      default: sensor.schulessen_naechster_schultag
+      selector:
+        entity:
+          filter:
+            - integration: cantina
+              domain: sensor
+    notify_actions:
+      name: Aktionen
+      description: >-
+        Was passieren soll, wenn nichts bestellt ist, z.B. eine
+        Benachrichtigung. In Texten stehen `{{ weekday }}` und `{{ date }}`
+        (TT.MM.JJJJ) für den betroffenen Schultag zur Verfügung.
+      selector:
+        action: {}
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input reminder_time
+
+conditions:
+  - condition: time
+    weekday: !input weekdays
+
+actions:
+  - action: cantina.refresh
+  - delay: "00:00:10"
+  - variables:
+      next_day_sensor: !input next_day_sensor
+      weekday: "{{ state_attr(next_day_sensor, 'weekday') }}"
+      date: >-
+        {% set d = state_attr(next_day_sensor, 'date') %}
+        {{ strptime(d, '%Y-%m-%d').strftime('%d.%m.%Y') if d else '' }}
+  - condition: state
+    entity_id: !input not_ordered_sensor
+    state: "on"
+  - sequence: !input notify_actions

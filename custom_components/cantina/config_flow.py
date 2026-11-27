@@ -1,4 +1,4 @@
-"""Config flow for the Schulessen (OPC WebApp) integration."""
+"""Config flow for the Cantina (OPC WebApp) integration."""
 from __future__ import annotations
 
 import logging

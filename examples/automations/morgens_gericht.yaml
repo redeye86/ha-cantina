@@ -1,0 +1,14 @@
+# Schickt an Schultagen morgens, was heute bestellt ist.
+alias: Schulessen heute
+triggers:
+  - trigger: time
+    at: "06:45:00"
+conditions:
+  - condition: template
+    value_template: "{{ state_attr('sensor.schulessen_bestellt_heute', 'is_today') == true }}"
+actions:
+  - action: notify.mobile_app_dein_handy
+    data:
+      title: Schulessen heute
+      message: "{{ states('sensor.schulessen_bestellt_heute') }}"
+mode: single

@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import MenuDay, SchulessenAuthError, SchulessenClient, SchulessenConnectionError
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ class SchulessenCoordinator(DataUpdateCoordinator[list[MenuDay]]):
         super().__init__(
             hass,
             _LOGGER,
-            name="schulessen_lspb",
+            name=DOMAIN,
             update_interval=timedelta(minutes=update_interval_minutes),
         )
         self.client = client
