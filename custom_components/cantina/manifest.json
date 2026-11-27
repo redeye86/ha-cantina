@@ -1,6 +1,7 @@
 {
   "domain": "cantina",
   "name": "Cantina (OPC WebApp)",
+  "categories": ["local_services"],
   "codeowners": ["@redeye86"],
   "config_flow": true,
   "documentation": "https://github.com/redeye86/ha-cantina",
