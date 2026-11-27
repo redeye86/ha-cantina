@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Cantina (OPC WebApp)",
+        "title": "Cantina – Schul- und Kantinenessen (OPC)",
         "data": {
           "kartennummer": "Kartennummer",
           "passwort": "Passwort",

@@ -1,4 +1,4 @@
-"""Constants for the Cantina (OPC WebApp) integration."""
+"""Constants for the Cantina – Schul- und Kantinenessen (OPC) integration."""
 
 DOMAIN = "cantina"
 

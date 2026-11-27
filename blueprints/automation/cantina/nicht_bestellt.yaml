@@ -4,7 +4,7 @@ blueprint:
     Ruft zur gewählten Uhrzeit den Menüplan neu ab und führt die gewählten
     Aktionen aus (z.B. eine Benachrichtigung), wenn es für den nächsten
     Schultag Angebote gibt, aber noch nichts bestellt wurde. Benötigt die
-    Integration "Cantina (OPC WebApp)". Die Uhrzeit sollte vor der
+    Integration "Cantina – Schul- und Kantinenessen (OPC)". Die Uhrzeit sollte vor der
     Bestellfrist der eigenen Instanz liegen (Paderborn: 15:00 am Vortag).
   domain: automation
   source_url: https://github.com/redeye86/ha-cantina/blob/main/blueprints/automation/cantina/nicht_bestellt.yaml

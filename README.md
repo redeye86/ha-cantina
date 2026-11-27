@@ -1,19 +1,45 @@
-# Cantina (OPC WebApp) – Home Assistant Integration
+# Cantina – Schul- und Kantinenessen (OPC)
 
-Liest den Menüplan und den Bestellstatus aus der "OPC WebApp" aus, über die
-viele Kommunen, Schulen und Caterer in Deutschland die Schulessen-Bestellung
-abwickeln (z.B. `schulessen-bestellung.lspb.de` der Stadt Paderborn). Die
-Basis-URL ist konfigurierbar, siehe [Kompatible Instanzen](#kompatible-instanzen).
+Home-Assistant-Integration für das Bestellportal **OPC WebApp**. Über dieses
+Portal bestellen Eltern und Schüler in vielen deutschen Kommunen, Schulen und
+bei Caterern das Mittagessen, ebenso Beschäftigte in manchen Betriebskantinen.
+Die Integration zeigt in Home Assistant an:
+
+- welche Gerichte es an den kommenden Tagen gibt (aktuelle und nächste Woche),
+- was für heute und die nächsten Tage bestellt ist,
+- ob für den nächsten Schultag noch eine Bestellung fehlt.
+
+Damit lässt sich der Speiseplan aufs Dashboard holen, und eine Automation kann
+rechtzeitig vor der Bestellfrist erinnern, wenn jemand das Bestellen vergessen
+hat. Die Integration **liest nur**, sie bestellt oder storniert nichts. Sie
+meldet sich mit denselben Zugangsdaten an wie die Bestellseite (Kartennummer
+und Passwort) und fragt den Menüplan standardmäßig alle 4 Stunden ab.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
+  <img alt="Dashboard mit Warnung 'Für den nächsten Schultag ist nichts bestellt!', dem heutigen Gericht, den verfügbaren Gerichten und einer Wochenübersicht" src="docs/dashboard-light.png">
+</picture>
+
+<sub>Dashboard aus den mitgelieferten [Beispielkarten](#beispiele-karten-und-automationen) (Demo-Daten).</sub>
+
+<img alt="Push-Benachrichtigungen: 'Für Dienstag (01.12.2026) wurde noch nichts bestellt!' und eine Wochenübersicht" src="docs/notification.png" width="420">
+
+<sub>Erinnerung per [Blueprint](#erinnerung-als-blueprint) und Wochenübersicht per
+[Beispiel-Automation](examples/automations/wochenplan_sonntag.yaml) in der Home-Assistant-App (Darstellung beispielhaft).</sub>
+
+Funktioniert mit vielen Instanzen der OPC WebApp, z.B.
+`schulessen-bestellung.lspb.de` der Stadt Paderborn. Die Basis-URL ist
+konfigurierbar, siehe [Kompatible Instanzen](#kompatible-instanzen).
 
 > Früher hieß die Integration `schulessen_lspb` (Repo `ha-schulessen-lspb`).
 > Wer von dort kommt: siehe [Umstieg von `schulessen_lspb`](#umstieg-von-schulessen_lspb).
 
 ## Funktionsumfang
 
-Bestellungen sind immer nur bis 15:00 Uhr am Vortag möglich. Deshalb zielen
-die Warn-Entities nicht auf "heute" (das ist ja längst fixiert), sondern auf
-den **nächsten Schultag** – den Tag, für den man jetzt noch etwas ändern
-könnte.
+Bestellungen sind meist nur bis zu einer Frist vor dem Essenstag möglich (in
+Paderborn bis 15:00 Uhr am Vortag). Deshalb zielen die Warn-Entities nicht
+auf "heute" (das ist längst fixiert), sondern auf den **nächsten Schultag**,
+also den Tag, für den man jetzt noch etwas ändern kann.
 
 - **`sensor.schulessen_bestellt_heute`** (Anzeigename "Schulessen aktuelles
   Essen") – zeigt bis 14:00 Uhr das heutige bestellte Gericht, danach
@@ -46,9 +72,9 @@ kurz vor der 15-Uhr-Bestellgrenze ein frischer Abruf per Automation auslösen.
 
 1. Dieses Repository als "Custom Repository" (Kategorie: Integration) in
    HACS hinzufügen.
-2. "Cantina (OPC WebApp)" installieren, Home Assistant neu starten.
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → "Cantina
-   (OPC WebApp)" suchen.
+2. "Cantina – Schul- und Kantinenessen (OPC)" installieren, Home Assistant neu starten.
+3. Einstellungen → Geräte & Dienste → Integration hinzufügen → "Cantina"
+   suchen.
 4. Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
    Bestellseite) und die Basis-URL der eigenen Instanz (Standard ist
    Paderborn).
@@ -130,7 +156,8 @@ Der Blueprint [`nicht_bestellt.yaml`](blueprints/automation/cantina/nicht_bestel
 ruft zur gewählten Uhrzeit frische Daten ab und führt beliebige Aktionen aus
 (z.B. eine Push-Nachricht), wenn für den nächsten Schultag noch nichts bestellt
 ist. Einstellbar sind Uhrzeit, Wochentage und die Aktionen; in Texten stehen
-`{{ weekday }}` und `{{ date }}` für den betroffenen Tag bereit. Die Uhrzeit
+`{{ weekday }}` und `{{ date }}` für den betroffenen Tag bereit, z.B. als
+Nachricht `Für {{ weekday }} ({{ date }}) wurde noch nichts bestellt!`. Die Uhrzeit
 sollte vor der Bestellfrist der eigenen Instanz liegen (Paderborn: 15:00 am
 Vortag, andere Instanzen haben andere Fristen).
 
@@ -196,12 +223,12 @@ Die Domain hat sich geändert, Home Assistant sieht `cantina` daher als neue
 Integration. Einmalig:
 
 1. In HACS das alte Repository entfernen (bzw. die Custom-Repository-URL auf
-   `https://github.com/redeye86/ha-cantina` ändern) und "Cantina (OPC
-   WebApp)" installieren.
+   `https://github.com/redeye86/ha-cantina` ändern) und "Cantina – Schul- und
+   Kantinenessen (OPC)" installieren.
 2. Unter Geräte & Dienste die alte Integration "Schulessen (OPC WebApp)"
    löschen, danach `custom_components/schulessen_lspb` entfernen und Home
    Assistant neu starten.
-3. "Cantina (OPC WebApp)" mit denselben Zugangsdaten neu einrichten.
+3. "Cantina" mit denselben Zugangsdaten neu einrichten.
 
 Die Entity-IDs bleiben dieselben (`sensor.schulessen_*`), Karten und
 Automationen funktionieren weiter. Nur die Action heißt jetzt

@@ -1,4 +1,4 @@
-"""The Cantina (OPC WebApp) integration."""
+"""The Cantina – Schul- und Kantinenessen (OPC) integration."""
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
