@@ -4,7 +4,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api import SchulessenClient
 from .const import CONF_BASE_URL, CONF_KARTENNUMMER, CONF_MANDANT, DEFAULT_SCAN_INTERVAL_MINUTES, DOMAIN
@@ -16,7 +16,11 @@ SERVICE_REFRESH = "refresh"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    session = async_get_clientsession(hass)
+    # Dedicated session per config entry: the portal login is cookie based
+    # (XSRF-TOKEN + session cookie), and those cookies must not live in Home
+    # Assistant's shared session that every other integration uses. Home
+    # Assistant detaches it automatically when this entry is unloaded.
+    session = async_create_clientsession(hass)
     client = SchulessenClient(
         session=session,
         base_url=entry.data[CONF_BASE_URL],

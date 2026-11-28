@@ -10,15 +10,18 @@ from __future__ import annotations
 import logging
 import re
 import ssl
+from urllib.parse import unquote
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
+import aiohttp
 from bs4 import BeautifulSoup
 
 _LOGGER = logging.getLogger(__name__)
 
 PRICE_RE = re.compile(r"(\d+,\d{2})\s*€")
 DATE_RE = re.compile(r"(\d{2}\.\d{2}\.\d{4})")
+CSRF_META_RE = re.compile(r'<meta\s+name="csrf-token"\s+content="([^"]+)"', re.IGNORECASE)
 
 # Texts the backend puts into a slot when there is nothing to order on that
 # day (e.g. no school: "keine Mensaverpflegung" in every menu column). Such
@@ -140,18 +143,47 @@ class SchulessenClient:
         self._mandant = mandant
         self._logged_in = False
 
-    async def _get_csrf_token(self) -> str:
+    async def _get_csrf_headers(self) -> dict[str, str]:
+        """Open the login page to start a session and return CSRF headers.
+
+        Deployments differ in how they hand out the Laravel CSRF token:
+        - a <meta name="csrf-token"> tag in the login page (e.g. spelle,
+          kv-swp; also present on schulessen-bestellung.lspb.de) -> sent as
+          X-CSRF-TOKEN,
+        - only an encrypted XSRF-TOKEN cookie (e.g. www.opc-asp.de/kvrpk) ->
+          sent URL-decoded as X-XSRF-TOKEN,
+        - nothing at all (older *.ddns.opc-asp.de instances), where the
+          login is accepted without a token.
+        """
         async with self._session.get(self._base_url + "/login", ssl=_SSL_CONTEXT) as resp:
-            await resp.text()
+            if resp.status >= 400:
+                raise SchulessenConnectionError(f"Login-Seite nicht erreichbar: HTTP {resp.status}")
+            html = await resp.text()
+        if match := CSRF_META_RE.search(html):
+            return {"X-CSRF-TOKEN": match.group(1)}
         cookies = self._session.cookie_jar.filter_cookies(self._base_url)
         for name, morsel in cookies.items():
             if name.upper() == "XSRF-TOKEN":
-                return morsel.value
-        raise SchulessenConnectionError("XSRF-TOKEN cookie not set by server")
+                return {"X-XSRF-TOKEN": unquote(morsel.value)}
+        _LOGGER.debug("No CSRF token from %s, logging in without one", self._base_url)
+        return {}
 
     async def login(self) -> None:
         """Authenticate and establish a session."""
-        token = await self._get_csrf_token()
+        try:
+            await self._login()
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise SchulessenConnectionError(f"Server nicht erreichbar: {err}") from err
+
+    async def get_menu_week(self, week_index: int = 0, retry: bool = True) -> list[MenuDay]:
+        """Fetch and parse the menu plan for the given week (0 = current week)."""
+        try:
+            return await self._get_menu_week(week_index, retry)
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise SchulessenConnectionError(f"Server nicht erreichbar: {err}") from err
+
+    async def _login(self) -> None:
+        csrf_headers = await self._get_csrf_headers()
 
         payload = {
             "username": self._kartennummer,
@@ -161,10 +193,7 @@ class SchulessenClient:
         if self._mandant:
             payload["mandantOverride"] = self._mandant
 
-        headers = {
-            "X-CSRF-Token": token,
-            "X-Requested-With": "XMLHttpRequest",
-        }
+        headers = {"X-Requested-With": "XMLHttpRequest", **csrf_headers}
 
         async with self._session.post(
             self._base_url + "/api/login/authenticate", json=payload, headers=headers, ssl=_SSL_CONTEXT
@@ -187,8 +216,7 @@ class SchulessenClient:
         if not self._logged_in:
             await self.login()
 
-    async def get_menu_week(self, week_index: int = 0, retry: bool = True) -> list[MenuDay]:
-        """Fetch and parse the menu plan for the given week (0 = current week)."""
+    async def _get_menu_week(self, week_index: int, retry: bool) -> list[MenuDay]:
         await self._ensure_login()
 
         url = f"{self._base_url}/api/menuplan/init/{week_index}"

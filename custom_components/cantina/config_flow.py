@@ -7,7 +7,8 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
 from homeassistant.core import callback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers import selector
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api import SchulessenAuthError, SchulessenClient, SchulessenConnectionError
 from .const import (
@@ -26,7 +27,9 @@ _LOGGER = logging.getLogger(__name__)
 STEP_USER_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_KARTENNUMMER): str,
-        vol.Required("passwort"): str,
+        vol.Required("passwort"): selector.TextSelector(
+            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+        ),
         vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): str,
         vol.Optional(CONF_MANDANT): str,
     }
@@ -42,7 +45,9 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            session = async_get_clientsession(self.hass)
+            # Throwaway session just for the credential check: the login
+            # cookies must not end up in Home Assistant's shared cookie jar.
+            session = async_create_clientsession(self.hass, auto_cleanup=False)
             client = SchulessenClient(
                 session=session,
                 base_url=user_input[CONF_BASE_URL],
@@ -63,6 +68,9 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(f"{user_input[CONF_BASE_URL]}_{user_input[CONF_KARTENNUMMER]}")
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title="Schulessen", data=user_input)
+            finally:
+                # Home Assistant-created sessions must be detached, not closed.
+                session.detach()
 
         return self.async_show_form(step_id="user", data_schema=STEP_USER_SCHEMA, errors=errors)
 
