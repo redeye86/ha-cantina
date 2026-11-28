@@ -27,9 +27,12 @@ und Passwort) und fragt den Menüplan standardmäßig alle 4 Stunden ab.
 <sub>Erinnerung per [Blueprint](#erinnerung-als-blueprint) und Wochenübersicht per
 [Beispiel-Automation](examples/automations/wochenplan_sonntag.yaml) in der Home-Assistant-App (Darstellung beispielhaft).</sub>
 
-Funktioniert mit vielen Instanzen der OPC WebApp, z.B.
-`schulessen-bestellung.lspb.de` der Stadt Paderborn. Die Basis-URL ist
-konfigurierbar, siehe [Kompatible Instanzen](#kompatible-instanzen).
+Entwickelt und getestet mit `schulessen-bestellung.lspb.de` der Stadt
+Paderborn. Viele weitere Instanzen der OPC WebApp sollten ebenfalls
+funktionieren, sind aber noch ungetestet. Die Basis-URL ist konfigurierbar,
+siehe [Kompatible Instanzen](#kompatible-instanzen). Rückmeldungen zu
+anderen Instanzen, ob es klappt oder nicht, bitte als
+[Issue](https://github.com/redeye86/ha-cantina/issues/new).
 
 > Früher hieß die Integration `schulessen_lspb` (Repo `ha-schulessen-lspb`).
 > Wer von dort kommt: siehe [Umstieg von `schulessen_lspb`](#umstieg-von-schulessen_lspb).
@@ -99,13 +102,35 @@ aktuelle **OPC WebApp** (Version 2.8.x). So erkennt man sie:
 `<kunde>.ddns.opc-asp.de`-Instanz um. Dann diese neue Adresse als Basis-URL
 eintragen.
 
-Die folgende Liste ist **nicht vollständig**. Sie enthält Instanzen, die
-öffentlich auffindbar sind und technisch zur WebApp passen (Stand November
-2026). Mit Login getestet ist bisher nur Paderborn. Rückmeldungen zu
-weiteren Instanzen sind willkommen, gerne als Issue.
+> [!IMPORTANT]
+> **Mit echtem Login getestet ist bisher nur Paderborn.** Alle anderen
+> Instanzen in der Liste sind ungetestet: Sie laufen nachweislich mit der
+> gleichen Software, und die Integration kommt bei ihnen bis zur Prüfung der
+> Zugangsdaten. Ob danach Menüplan und Bestellstatus korrekt erscheinen,
+> konnte mangels Zugangsdaten nicht geprüft werden.
+>
+> Die Liste ist außerdem **nicht vollständig**. Es gibt sehr wahrscheinlich
+> viele weitere Instanzen, die nirgends öffentlich verlinkt sind. Auch eine
+> Instanz, die hier fehlt, funktioniert vermutlich, wenn sie die oben
+> genannten Merkmale hat.
 
-Legende: ✅ öffentlicher Speiseplan wird vom Parser gelesen · 🔒 Speiseplan
-nur nach Login sichtbar · ○ öffentlich keine Angebote sichtbar
+**Bitte ein [Issue](https://github.com/redeye86/ha-cantina/issues/new)
+erstellen**, wenn
+
+- es bei einer Instanz Probleme gibt (Login schlägt fehl, Gerichte fehlen
+  oder erscheinen falsch, Bestellungen werden nicht erkannt). Hilfreich sind
+  die Basis-URL und das [Debug-Log](#tage-ohne-mensaverpflegung), bitte ohne
+  Kartennummer und Passwort.
+- die Integration bei einer Instanz funktioniert, die hier noch als
+  ungetestet steht oder ganz fehlt. Dann wird sie in die Liste aufgenommen
+  bzw. als getestet markiert.
+
+Die Liste enthält Instanzen, die öffentlich auffindbar sind und technisch zur
+WebApp passen (Stand November 2026).
+
+Legende (alles ohne Login geprüft, außer Paderborn): ✅ öffentlicher
+Speiseplan wird vom Parser gelesen · 🔒 Speiseplan nur nach Login sichtbar ·
+○ öffentlich keine Angebote sichtbar
 
 **Kommunen / Schulträger**
 
