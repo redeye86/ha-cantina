@@ -1,6 +1,6 @@
 {
   "name": "Cantina – Schul- und Kantinenessen (OPC)",
   "render_readme": true,
-  "homeassistant": "2024.1.0",
+  "homeassistant": "2024.11.0",
   "country": "DE"
 }

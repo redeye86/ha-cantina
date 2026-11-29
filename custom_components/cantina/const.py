@@ -8,6 +8,10 @@ CONF_MANDANT = "mandant"
 
 DEFAULT_BASE_URL = "https://schulessen-bestellung.lspb.de"
 DEFAULT_SCAN_INTERVAL_MINUTES = 240
+# Lower bound for the poll interval: protects the portal and keeps a wrong
+# password from producing a failed login every few minutes. For a fresh fetch
+# right before the ordering deadline use the cantina.refresh action instead.
+MIN_SCAN_INTERVAL_MINUTES = 30
 
 # From this hour onwards, the "current meal" sensor switches from today's
 # order to the next school day's - ordering closes at 15:00 the day before,

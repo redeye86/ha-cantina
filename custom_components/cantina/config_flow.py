@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
@@ -20,20 +21,27 @@ from .const import (
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DEFAULT_SWITCH_HOUR,
     DOMAIN,
+    MIN_SCAN_INTERVAL_MINUTES,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
+CONF_PASSWORT = "passwort"
+
+PASSWORD_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
+
 STEP_USER_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_KARTENNUMMER): str,
-        vol.Required("passwort"): selector.TextSelector(
-            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
-        ),
+        vol.Required(CONF_PASSWORT): PASSWORD_SELECTOR,
         vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): str,
         vol.Optional(CONF_MANDANT): str,
     }
 )
+
+STEP_REAUTH_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORT): PASSWORD_SELECTOR})
 
 
 class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -41,38 +49,86 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> Any:
+    async def _async_check_login(
+        self,
+        base_url: str,
+        kartennummer: str,
+        passwort: str,
+        mandant: str | None,
+    ) -> str | None:
+        """Try a login and return an error key, or None on success."""
+        # Throwaway session just for the credential check: the login
+        # cookies must not end up in Home Assistant's shared cookie jar.
+        session = async_create_clientsession(self.hass, auto_cleanup=False)
+        client = SchulessenClient(
+            session=session,
+            base_url=base_url,
+            kartennummer=kartennummer,
+            passwort=passwort,
+            mandant=mandant or None,
+        )
+        try:
+            await client.login()
+        except SchulessenAuthError:
+            return "invalid_auth"
+        except SchulessenConnectionError:
+            return "cannot_connect"
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Unerwarteter Fehler beim Login")
+            return "unknown"
+        finally:
+            # Home Assistant-created sessions must be detached, not closed.
+            session.detach()
+        return None
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            # Throwaway session just for the credential check: the login
-            # cookies must not end up in Home Assistant's shared cookie jar.
-            session = async_create_clientsession(self.hass, auto_cleanup=False)
-            client = SchulessenClient(
-                session=session,
-                base_url=user_input[CONF_BASE_URL],
-                kartennummer=user_input[CONF_KARTENNUMMER],
-                passwort=user_input["passwort"],
-                mandant=user_input.get(CONF_MANDANT) or None,
+            error = await self._async_check_login(
+                user_input[CONF_BASE_URL],
+                user_input[CONF_KARTENNUMMER],
+                user_input[CONF_PASSWORT],
+                user_input.get(CONF_MANDANT),
             )
-            try:
-                await client.login()
-            except SchulessenAuthError:
-                errors["base"] = "invalid_auth"
-            except SchulessenConnectionError:
-                errors["base"] = "cannot_connect"
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Unerwarteter Fehler beim Login")
-                errors["base"] = "unknown"
+            if error:
+                errors["base"] = error
             else:
                 await self.async_set_unique_id(f"{user_input[CONF_BASE_URL]}_{user_input[CONF_KARTENNUMMER]}")
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title="Schulessen", data=user_input)
-            finally:
-                # Home Assistant-created sessions must be detached, not closed.
-                session.detach()
 
         return self.async_show_form(step_id="user", data_schema=STEP_USER_SCHEMA, errors=errors)
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """Start reauth after the portal rejected the stored password."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for the new password and check it before saving."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            error = await self._async_check_login(
+                entry.data[CONF_BASE_URL],
+                entry.data[CONF_KARTENNUMMER],
+                user_input[CONF_PASSWORT],
+                entry.data.get(CONF_MANDANT),
+            )
+            if error:
+                errors["base"] = error
+            else:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_PASSWORT: user_input[CONF_PASSWORT]}
+                )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=STEP_REAUTH_SCHEMA,
+            errors=errors,
+            description_placeholders={"kartennummer": entry.data[CONF_KARTENNUMMER]},
+        )
 
     @staticmethod
     @callback
@@ -84,15 +140,20 @@ class SchulessenOptionsFlow(OptionsFlow):
     def __init__(self, config_entry: ConfigEntry) -> None:
         self._config_entry = config_entry
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> Any:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
-        current_interval = self._config_entry.options.get("scan_interval", DEFAULT_SCAN_INTERVAL_MINUTES)
+        current_interval = max(
+            self._config_entry.options.get("scan_interval", DEFAULT_SCAN_INTERVAL_MINUTES),
+            MIN_SCAN_INTERVAL_MINUTES,
+        )
         current_switch_hour = self._config_entry.options.get(CONF_SWITCH_HOUR, DEFAULT_SWITCH_HOUR)
         schema = vol.Schema(
             {
-                vol.Optional("scan_interval", default=current_interval): int,
+                vol.Optional("scan_interval", default=current_interval): vol.All(
+                    vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL_MINUTES)
+                ),
                 vol.Optional(CONF_SWITCH_HOUR, default=current_switch_hour): vol.All(
                     vol.Coerce(int), vol.Range(min=0, max=23)
                 ),

@@ -7,7 +7,14 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api import SchulessenClient
-from .const import CONF_BASE_URL, CONF_KARTENNUMMER, CONF_MANDANT, DEFAULT_SCAN_INTERVAL_MINUTES, DOMAIN
+from .const import (
+    CONF_BASE_URL,
+    CONF_KARTENNUMMER,
+    CONF_MANDANT,
+    DEFAULT_SCAN_INTERVAL_MINUTES,
+    DOMAIN,
+    MIN_SCAN_INTERVAL_MINUTES,
+)
 from .coordinator import SchulessenCoordinator
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR]
@@ -29,8 +36,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         mandant=entry.data.get(CONF_MANDANT),
     )
 
-    scan_interval = entry.options.get("scan_interval", DEFAULT_SCAN_INTERVAL_MINUTES)
-    coordinator = SchulessenCoordinator(hass, client, scan_interval)
+    # Clamp as well: entries saved before the lower bound existed may hold a
+    # smaller value.
+    scan_interval = max(
+        entry.options.get("scan_interval", DEFAULT_SCAN_INTERVAL_MINUTES),
+        MIN_SCAN_INTERVAL_MINUTES,
+    )
+    coordinator = SchulessenCoordinator(hass, entry, client, scan_interval)
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator

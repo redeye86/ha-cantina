@@ -9,6 +9,13 @@
           "base_url": "Base URL",
           "mandant": "Tenant override (optional)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The ordering portal rejected the stored password for card {kartennummer}. Please enter the current password.",
+        "data": {
+          "passwort": "Password"
+        }
       }
     },
     "error": {
@@ -17,7 +24,8 @@
       "unknown": "Unexpected error."
     },
     "abort": {
-      "already_configured": "This account is already configured."
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "New password saved."
     }
   },
   "options": {
@@ -26,6 +34,9 @@
         "data": {
           "scan_interval": "Poll interval (minutes)",
           "switch_hour": "Switch hour (current meal -> next school day)"
+        },
+        "data_description": {
+          "scan_interval": "At least 30 minutes. Use the cantina.refresh action for an immediate fetch."
         }
       }
     }

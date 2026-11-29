@@ -67,20 +67,26 @@ Die Integration bestellt nichts – sie liest nur.
 ## Action: `cantina.refresh`
 
 Ruft den Menüplan sofort neu ab, statt auf das reguläre Abfrageintervall zu
-warten (Standard: alle 4 Stunden, einstellbar über die Integrations-Optionen).
-Damit lässt sich das Intervall bewusst niedrig halten und stattdessen gezielt
-kurz vor der 15-Uhr-Bestellgrenze ein frischer Abruf per Automation auslösen.
+warten (Standard: alle 4 Stunden, einstellbar über die Integrations-Optionen,
+mindestens 30 Minuten). Statt das Intervall klein zu machen, lieber gezielt
+kurz vor der 15-Uhr-Bestellgrenze einen frischen Abruf per Automation auslösen.
 
 ## Installation über HACS
 
-1. Dieses Repository als "Custom Repository" (Kategorie: Integration) in
-   HACS hinzufügen.
-2. "Cantina – Schul- und Kantinenessen (OPC)" installieren, Home Assistant neu starten.
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → "Cantina"
+1. In HACS nach "Cantina" suchen und "Cantina – Schul- und Kantinenessen
+   (OPC)" installieren, dann Home Assistant neu starten.
+   (Alternativ, z.B. für Vorabversionen: dieses Repository als "Custom
+   Repository", Kategorie Integration, hinzufügen.)
+2. Einstellungen → Geräte & Dienste → Integration hinzufügen → "Cantina"
    suchen.
-4. Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
+3. Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
    Bestellseite) und die Basis-URL der eigenen Instanz (Standard ist
    Paderborn).
+
+Ändert sich das Passwort im Bestellportal, hört die Integration auf
+abzufragen und Home Assistant meldet unter Einstellungen "Erneute Anmeldung
+erforderlich". Dort das neue Passwort eingeben, eine Neueinrichtung ist nicht
+nötig.
 
 Die Entities heißen unabhängig vom Integrationsnamen
 `sensor.schulessen_*` bzw. `binary_sensor.schulessen_nicht_bestellt`. Wer
@@ -255,9 +261,17 @@ Integration. Einmalig:
    Assistant neu starten.
 3. "Cantina" mit denselben Zugangsdaten neu einrichten.
 
-Die Entity-IDs bleiben dieselben (`sensor.schulessen_*`), Karten und
-Automationen funktionieren weiter. Nur die Action heißt jetzt
-`cantina.refresh` statt `schulessen_lspb.refresh`.
+Die meisten Entity-IDs bleiben dieselben. Geändert haben sich:
+
+| alt | neu |
+|---|---|
+| Action `schulessen_lspb.refresh` | `cantina.refresh` |
+| `sensor.schulessen_menuplan` | `sensor.schulessen_menueplan` |
+| `sensor.schulessen_nachster_schultag` | `sensor.schulessen_naechster_schultag` |
+
+Die alten IDs entstanden aus den Anzeigenamen, die neuen sind fest
+vorgegeben. Automationen und Karten, die diese Namen nutzen, anpassen oder
+die neuen Entities in Home Assistant auf die alte ID umbenennen.
 
 ## Lizenz
 
