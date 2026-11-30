@@ -1,4 +1,4 @@
-"""User step: portal selection without a default, URL validation."""
+"""Setup flow: step 1 portal (list or own address), step 2 credentials."""
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -6,6 +6,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.cantina.api import SchulessenAuthError
 from custom_components.cantina.config_flow import _normalize_base_url
@@ -13,54 +14,133 @@ from custom_components.cantina.const import DOMAIN, KNOWN_INSTANCES
 
 FLOW_CLIENT = "custom_components.cantina.config_flow.SchulessenClient"
 SETUP = "custom_components.cantina.async_setup_entry"
+PADERBORN = "https://schulessen-bestellung.lspb.de"
+CREDS = {"name": "Max", "kartennummer": "1", "passwort": "pw"}
 
 
 async def _start(hass: HomeAssistant):
     return await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
 
 
-async def test_base_url_has_no_default(hass: HomeAssistant) -> None:
-    """The portal must be chosen explicitly; known instances are offered."""
+async def _portal(hass: HomeAssistant, step1: dict):
+    result = await _start(hass)
+    return await hass.config_entries.flow.async_configure(result["flow_id"], step1)
+
+
+def _field(schema: vol.Schema, name: str):
+    return next(k for k in schema.schema if k == name)
+
+
+async def test_step1_has_no_default_and_lists_portals(hass: HomeAssistant) -> None:
+    """Nothing preselected; list sorted by name; tested ones get a thin check mark."""
     result = await _start(hass)
     assert result["type"] is FlowResultType.FORM
-    field = next(k for k in result["data_schema"].schema if k == "base_url")
+    assert result["step_id"] == "user"
+    schema = result["data_schema"]
+
+    field = _field(schema, "base_url")
     # Must not be vol.Required: the frontend prefills required select fields
     # with their first option (computeInitialHaFormData).
     assert isinstance(field, vol.Optional)
     assert field.default is vol.UNDEFINED
-    assert (field.description or {}).get("suggested_value") is None
 
-    selector = result["data_schema"].schema[field]
-    config = selector.config
+    config = schema.schema[field].config
     assert not config.get("custom_value")
-    custom = next(k for k in result["data_schema"].schema if k == "custom_url")
-    assert isinstance(custom, vol.Optional)
-    assert custom.default is vol.UNDEFINED
-    values = [o["value"] for o in config["options"]]
-    assert values == [url for _, url, _ in KNOWN_INSTANCES]
+    names = sorted((name for name, _, _ in KNOWN_INSTANCES), key=str.casefold)
+    assert [o["label"].split(" · ")[0].removesuffix(" ✓") for o in config["options"]] == names
     labels = {o["value"]: o["label"] for o in config["options"]}
-    assert labels["https://schulessen-bestellung.lspb.de"].startswith("✅")
-    assert labels["https://ibbenbueren.ddns.opc-asp.de"].startswith("⚠️")
+    assert labels[PADERBORN] == "Stadt Paderborn ✓ · schulessen-bestellung.lspb.de"
+    assert labels["https://kfgbonn.ddns.opc-asp.de"] == "Mensa KFG Bonn · kfgbonn.ddns.opc-asp.de"
+    assert not any("⚠" in label or "✅" in label for label in labels.values())
+
+    custom = _field(schema, "custom")
+    assert isinstance(custom, vol.Optional)
+    assert schema.schema[custom].options["collapsed"] is True
 
 
-async def test_custom_url_is_normalized(hass: HomeAssistant) -> None:
-    """A typed URL is accepted, trimmed and used for login and unique ID."""
-    result = await _start(hass)
+async def test_list_entry_then_credentials(hass: HomeAssistant) -> None:
+    """Picking from the list leads to step 2, titled with the portal name."""
+    result = await _portal(hass, {"base_url": PADERBORN})
+    assert result["step_id"] == "credentials"
+    assert result["description_placeholders"]["portal"] == "Stadt Paderborn"
+    assert {str(k) for k in result["data_schema"].schema} == {"name", "kartennummer", "passwort"}
+
+    with patch(FLOW_CLIENT) as client_cls, patch(SETUP, return_value=True):
+        client_cls.return_value.login = AsyncMock()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDS)
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Max"
+    assert result["data"] == {"base_url": PADERBORN, "kartennummer": "1", "passwort": "pw"}
+    assert result["result"].unique_id == f"{PADERBORN}_1"
+    assert client_cls.call_args.kwargs["mandant"] is None
+
+
+async def test_own_address_is_normalized(hass: HomeAssistant) -> None:
+    """An address from the collapsed section is cleaned up and used."""
+    result = await _portal(
+        hass, {"custom": {"custom_url": " https://Meine-Schule.ddns.opc-asp.de/login/ "}}
+    )
+    assert result["step_id"] == "credentials"
+    assert result["description_placeholders"]["portal"] == "meine-schule.ddns.opc-asp.de"
+
     with patch(FLOW_CLIENT) as client_cls, patch(SETUP, return_value=True):
         client_cls.return_value.login = AsyncMock()
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {"custom_url": " https://meine-schule.ddns.opc-asp.de/ ", "kartennummer": "1", "passwort": "pw"},
+            result["flow_id"], {"kartennummer": "1", "passwort": "pw"}
         )
         await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Schulessen"  # default name
-    assert "name" not in result["data"]
-    assert "custom_url" not in result["data"]
     assert result["data"]["base_url"] == "https://meine-schule.ddns.opc-asp.de"
     assert client_cls.call_args.kwargs["base_url"] == "https://meine-schule.ddns.opc-asp.de"
-    assert result["result"].unique_id == "https://meine-schule.ddns.opc-asp.de_1"
+
+
+@pytest.mark.parametrize(
+    ("step1", "error"),
+    [
+        ({}, "url_required"),
+        ({"custom": {}}, "url_required"),
+        ({"custom": {"custom_url": "  "}}, "url_required"),
+        ({"base_url": PADERBORN, "custom": {"custom_url": "https://x.ddns.opc-asp.de"}}, "url_both"),
+        ({"custom": {"custom_url": "lspb.de"}}, "invalid_url"),
+        ({"custom": {"custom_url": "http://schulessen-bestellung.lspb.de"}}, "invalid_url"),
+    ],
+)
+async def test_step1_errors(hass: HomeAssistant, step1: dict, error: str) -> None:
+    """Step 1 stays open with a hint and never tries a login."""
+    with patch(FLOW_CLIENT) as client_cls:
+        result = await _portal(hass, step1)
+    assert result["step_id"] == "user"
+    assert result["errors"] == {"base": error}
+    client_cls.assert_not_called()
+
+
+async def test_login_error_keeps_input_but_not_password(hass: HomeAssistant) -> None:
+    """After a failed login step 2 keeps name and card number, not the password."""
+    result = await _portal(hass, {"base_url": PADERBORN})
+    with patch(FLOW_CLIENT) as client_cls:
+        client_cls.return_value.login = AsyncMock(side_effect=SchulessenAuthError("nope"))
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDS)
+    assert result["step_id"] == "credentials"
+    assert result["errors"] == {"base": "invalid_auth"}
+    suggested = {
+        str(k): (k.description or {}).get("suggested_value") for k in result["data_schema"].schema
+    }
+    assert suggested == {"name": "Max", "kartennummer": "1", "passwort": None}
+
+
+async def test_already_configured_aborts_before_login(hass: HomeAssistant) -> None:
+    """Same portal and card number: abort without sending the password again."""
+    MockConfigEntry(domain=DOMAIN, unique_id=f"{PADERBORN}_1", data={}).add_to_hass(hass)
+    result = await _portal(hass, {"base_url": PADERBORN})
+    with patch(FLOW_CLIENT) as client_cls:
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDS)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    client_cls.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -81,89 +161,7 @@ def test_normalize_base_url(raw: str, expected: str | None) -> None:
     assert _normalize_base_url(raw) == expected
 
 
-async def test_invalid_url(hass: HomeAssistant) -> None:
-    """Plain http or a bare host name never reaches the login."""
-    for raw in ("lspb.de", "http://schulessen-bestellung.lspb.de"):
-        result = await _start(hass)
-        with patch(FLOW_CLIENT) as client_cls:
-            result = await hass.config_entries.flow.async_configure(
-                result["flow_id"],
-                {"custom_url": raw, "kartennummer": "1", "passwort": "pw"},
-            )
-        assert result["type"] is FlowResultType.FORM
-        assert result["errors"] == {"custom_url": "invalid_url"}
-        client_cls.assert_not_called()
-
-
-async def test_error_keeps_input_but_not_password(hass: HomeAssistant) -> None:
-    """After a failed login the chosen portal stays filled in, the password does not."""
-    result = await _start(hass)
-    with patch(FLOW_CLIENT) as client_cls:
-        client_cls.return_value.login = AsyncMock(side_effect=SchulessenAuthError("nope"))
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {"base_url": "https://kfgbonn.ddns.opc-asp.de", "kartennummer": "1", "passwort": "pw"},
-        )
-    assert result["errors"] == {"base": "invalid_auth"}
-    suggested = {
-        str(k): (k.description or {}).get("suggested_value") for k in result["data_schema"].schema
-    }
-    assert suggested["base_url"] == "https://kfgbonn.ddns.opc-asp.de"
-    assert suggested["kartennummer"] == "1"
-    assert suggested["passwort"] is None
-
-
 def test_known_instances_are_normalized() -> None:
     """Picking a list entry must not be rejected or changed by the check."""
     for _, url, _ in KNOWN_INSTANCES:
         assert _normalize_base_url(url) == url
-
-
-async def test_description_placeholder(hass: HomeAssistant) -> None:
-    """The example URL comes from the code (hassfest forbids URLs in strings)."""
-    result = await _start(hass)
-    assert result["description_placeholders"]["example_url"].startswith("https://")
-
-
-async def test_missing_url(hass: HomeAssistant) -> None:
-    """Submitting without a portal shows an error instead of picking one."""
-    for user_input in (
-        {"kartennummer": "1", "passwort": "pw"},
-        {"custom_url": "  ", "kartennummer": "1", "passwort": "pw"},
-    ):
-        result = await _start(hass)
-        with patch(FLOW_CLIENT) as client_cls:
-            result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
-        assert result["errors"] == {"base": "url_required"}
-        client_cls.assert_not_called()
-
-
-async def test_list_and_custom_url_both_set(hass: HomeAssistant) -> None:
-    """List entry and own address at the same time is ambiguous: ask again."""
-    result = await _start(hass)
-    with patch(FLOW_CLIENT) as client_cls:
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {
-                "base_url": "https://schulessen-bestellung.lspb.de",
-                "custom_url": "https://meine-schule.ddns.opc-asp.de",
-                "kartennummer": "1",
-                "passwort": "pw",
-            },
-        )
-    assert result["errors"] == {"base": "url_both"}
-    client_cls.assert_not_called()
-
-
-async def test_list_entry_is_used(hass: HomeAssistant) -> None:
-    """A portal picked from the list is stored as base URL."""
-    result = await _start(hass)
-    with patch(FLOW_CLIENT) as client_cls, patch(SETUP, return_value=True):
-        client_cls.return_value.login = AsyncMock()
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {"base_url": "https://kfgbonn.ddns.opc-asp.de", "kartennummer": "1", "passwort": "pw"},
-        )
-        await hass.async_block_till_done()
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"]["base_url"] == "https://kfgbonn.ddns.opc-asp.de"

@@ -10,6 +10,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
@@ -35,22 +36,26 @@ PASSWORD_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
 )
 
-# Field for an address that is not in the list; never stored on its own,
-# it ends up in CONF_BASE_URL.
+# Collapsed section below the list with a text field for a portal that is
+# not in the list. Neither is ever stored as is; the result ends up in
+# CONF_BASE_URL.
+SECTION_CUSTOM = "custom"
 CONF_CUSTOM_URL = "custom_url"
 
+
+def _portal_label(name: str, url: str, tested: bool) -> str:
+    """List entry: name (with a thin check mark if tested) and host."""
+    host = url.removeprefix("https://")
+    return f"{name} ✓ · {host}" if tested else f"{name} · {host}"
+
+
 # No default on purpose: every user has to pick or type their own portal,
-# otherwise credentials could end up at somebody else's instance. A plain
-# dropdown (no custom_value) plus a separate text field below, so typing an
-# own address is visible at a glance.
+# otherwise credentials could end up at somebody else's instance.
 BASE_URL_SELECTOR = selector.SelectSelector(
     selector.SelectSelectorConfig(
         options=[
-            selector.SelectOptionDict(
-                value=url,
-                label=f"{'✅' if tested else '⚠️'} {name} – {url}",
-            )
-            for name, url, tested in KNOWN_INSTANCES
+            selector.SelectOptionDict(value=url, label=_portal_label(name, url, tested))
+            for name, url, tested in sorted(KNOWN_INSTANCES, key=lambda i: i[0].casefold())
         ],
         sort=False,
         mode=selector.SelectSelectorMode.DROPDOWN,
@@ -59,17 +64,27 @@ BASE_URL_SELECTOR = selector.SelectSelector(
 
 STEP_USER_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
-        # Both optional on purpose: the frontend preselects the first option
-        # of a *required* select field (Paderborn). The flow itself requires
-        # exactly one of the two and shows an error otherwise.
+        # Optional on purpose: the frontend preselects the first option of a
+        # *required* select field. The flow itself requires a portal.
         vol.Optional(CONF_BASE_URL): BASE_URL_SELECTOR,
-        vol.Optional(CONF_CUSTOM_URL): selector.TextSelector(
-            selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
+        vol.Optional(SECTION_CUSTOM): section(
+            vol.Schema(
+                {
+                    vol.Optional(CONF_CUSTOM_URL): selector.TextSelector(
+                        selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
+                    ),
+                }
+            ),
+            {"collapsed": True},
         ),
+    }
+)
+
+STEP_CREDENTIALS_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
         vol.Required(CONF_KARTENNUMMER): str,
         vol.Required(CONF_PASSWORT): PASSWORD_SELECTOR,
-        vol.Optional(CONF_MANDANT): str,
     }
 )
 
@@ -130,51 +145,72 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
             session.detach()
         return None
 
+    _base_url: str
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Step 1: which ordering portal."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
             selected = (user_input.get(CONF_BASE_URL) or "").strip()
-            custom = (user_input.get(CONF_CUSTOM_URL) or "").strip()
-            base_url: str | None = None
+            custom = ((user_input.get(SECTION_CUSTOM) or {}).get(CONF_CUSTOM_URL) or "").strip()
             if selected and custom:
                 errors["base"] = "url_both"
             elif not selected and not custom:
                 errors["base"] = "url_required"
+            elif (base_url := _normalize_base_url(custom or selected)) is None:
+                errors["base"] = "invalid_url"
             else:
-                base_url = _normalize_base_url(custom or selected)
-                if base_url is None:
-                    errors[CONF_CUSTOM_URL if custom else CONF_BASE_URL] = "invalid_url"
-
-            if base_url is not None:
-                error = await self._async_check_login(
-                    base_url,
-                    user_input[CONF_KARTENNUMMER],
-                    user_input[CONF_PASSWORT],
-                    user_input.get(CONF_MANDANT),
-                )
-                if error:
-                    errors["base"] = error
-                else:
-                    await self.async_set_unique_id(f"{base_url}_{user_input[CONF_KARTENNUMMER]}")
-                    self._abort_if_unique_id_configured()
-                    # The name only lives in the entry title (renamable in the UI).
-                    data = {
-                        k: v for k, v in user_input.items() if k not in (CONF_NAME, CONF_CUSTOM_URL)
-                    }
-                    data[CONF_BASE_URL] = base_url
-                    title = user_input.get(CONF_NAME, "").strip() or DEFAULT_NAME
-                    return self.async_create_entry(title=title, data=data)
+                self._base_url = base_url
+                return await self.async_step_credentials()
 
         return self.async_show_form(
             step_id="user",
             # Keep what was entered when the form is shown again after an error.
+            data_schema=self.add_suggested_values_to_schema(STEP_USER_SCHEMA, user_input or {}),
+            errors=errors,
+        )
+
+    def _portal_name(self) -> str:
+        """Name of the chosen portal for the step title, else its host."""
+        for name, url, _ in KNOWN_INSTANCES:
+            if url == self._base_url:
+                return name
+        return urlsplit(self._base_url).netloc
+
+    async def async_step_credentials(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Step 2: for whom, card number and password."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            kartennummer = user_input[CONF_KARTENNUMMER].strip()
+            await self.async_set_unique_id(f"{self._base_url}_{kartennummer}")
+            self._abort_if_unique_id_configured()
+            error = await self._async_check_login(
+                self._base_url, kartennummer, user_input[CONF_PASSWORT], None
+            )
+            if error:
+                errors["base"] = error
+            else:
+                # The name only lives in the entry title (renamable in the UI).
+                title = user_input.get(CONF_NAME, "").strip() or DEFAULT_NAME
+                return self.async_create_entry(
+                    title=title,
+                    data={
+                        CONF_BASE_URL: self._base_url,
+                        CONF_KARTENNUMMER: kartennummer,
+                        CONF_PASSWORT: user_input[CONF_PASSWORT],
+                    },
+                )
+
+        return self.async_show_form(
+            step_id="credentials",
             data_schema=self.add_suggested_values_to_schema(
-                STEP_USER_SCHEMA,
+                STEP_CREDENTIALS_SCHEMA,
                 {k: v for k, v in (user_input or {}).items() if k != CONF_PASSWORT},
             ),
             errors=errors,
-            description_placeholders={"example_url": "https://schule.ddns.opc-asp.de"},
+            description_placeholders={"portal": self._portal_name()},
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:

@@ -2,20 +2,36 @@
   "config": {
     "step": {
       "user": {
-        "title": "Cantina – School and canteen meals (OPC)",
-        "description": "Add one entry per child or person.\n\n⚠️ = same software, but the menu and order status could not be verified yet. Please report results as a GitHub issue.",
+        "title": "Set up Cantina",
+        "description": "Where do you order your meals?",
         "data": {
-          "name": "Name",
-          "base_url": "Ordering portal",
-          "custom_url": "Other address",
-          "kartennummer": "Card number",
-          "passwort": "Password",
-          "mandant": "Tenant override (optional)"
+          "base_url": "Ordering portal"
         },
         "data_description": {
-          "name": "Name of the person or child, e.g. “Max”. Becomes the device name and the start of the entity IDs (sensor.max_…). Add one entry with its own name per child.",
-          "base_url": "Choose from the list OR enter a different address below. ✅ tested with a real login · ⚠️ untested.",
-          "custom_url": "Only if your portal is not in the list: the address you use in the browser to log in and order, e.g. `{example_url}`"
+          "base_url": "Portals with a check mark are tested. Does it work with yours, or not? Please let us know with a short GitHub issue."
+        },
+        "sections": {
+          "custom": {
+            "name": "Portal not in the list?",
+            "data": {
+              "custom_url": "Address"
+            },
+            "data_description": {
+              "custom_url": "Copy it from the browser's address bar"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "title": "Sign in to {portal}",
+        "description": "Use the same credentials as on the ordering website.",
+        "data": {
+          "name": "For whom?",
+          "kartennummer": "Card number",
+          "passwort": "Password"
+        },
+        "data_description": {
+          "name": "e.g. the child's name"
         }
       },
       "reauth_confirm": {
@@ -30,9 +46,9 @@
       "invalid_auth": "Login failed. Please check card number and password.",
       "cannot_connect": "Could not connect to the server.",
       "unknown": "Unexpected error.",
-      "invalid_url": "Invalid address. Please enter a full URL starting with https://.",
-      "url_required": "Please choose an ordering portal from the list or enter a different address.",
-      "url_both": "Please either choose a portal from the list or enter a different address, not both. Clear the selection with the ✕ in the field."
+      "invalid_url": "The address is invalid. Please enter the full address starting with https://.",
+      "url_required": "Please choose an ordering portal or enter an address under “Portal not in the list?”.",
+      "url_both": "Please either choose a portal from the list or enter an address, not both."
     },
     "abort": {
       "already_configured": "This account is already configured.",

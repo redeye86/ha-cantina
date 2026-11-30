@@ -24,16 +24,13 @@ EXPECTED_DE = {
 
 async def _add_person(hass: HomeAssistant, name: str, card: str) -> config_entries.ConfigEntry:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"base_url": "https://schulessen-bestellung.lspb.de"}
+    )
     with patch(FLOW_CLIENT) as flow_client:
         flow_client.return_value.login = AsyncMock()
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {
-                "name": name,
-                "base_url": "https://schulessen-bestellung.lspb.de",
-                "kartennummer": card,
-                "passwort": "pw",
-            },
+            result["flow_id"], {"name": name, "kartennummer": card, "passwort": "pw"}
         )
         await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY

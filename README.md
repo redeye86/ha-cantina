@@ -87,14 +87,15 @@ kurz vor der 15-Uhr-Bestellgrenze einen frischen Abruf per Automation auslösen.
    Repository", Kategorie Integration, hinzufügen.)
 2. Einstellungen → Geräte & Dienste → Integration hinzufügen → "Cantina"
    suchen.
-3. Einen Namen vergeben, z.B. den des Kindes ("Max"). Er wird zum
-   Gerätenamen und zum Anfang der Entity-IDs. Standard ist "Schulessen".
-4. Das eigene Bestellportal aus der Liste wählen oder dessen Adresse
-   eintragen (siehe [Kompatible Instanzen](#kompatible-instanzen)). Es gibt
-   bewusst keine Vorauswahl. ⚠️ markiert Instanzen, die noch nicht mit
-   echtem Login getestet sind.
-5. Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
-   Bestellseite).
+3. Das eigene Bestellportal aus der Liste wählen (siehe
+   [Kompatible Instanzen](#kompatible-instanzen)). Mit ✓ markierte Portale
+   sind mit echtem Login getestet. Steht das Portal nicht in der Liste:
+   "Portal nicht in der Liste?" aufklappen und die Adresse aus der
+   Adresszeile des Browsers eintragen.
+4. Angeben, für wen der Eintrag ist (z.B. den Namen des Kindes, "Max"), und
+   Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
+   Bestellseite). Der Name wird zum Gerätenamen und zum Anfang der
+   Entity-IDs, Standard ist "Schulessen".
 
 Ändert sich das Passwort im Bestellportal, hört die Integration auf
 abzufragen und Home Assistant meldet unter Einstellungen "Erneute Anmeldung
