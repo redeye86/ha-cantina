@@ -3,67 +3,68 @@
     "step": {
       "user": {
         "title": "Cantina einrichten",
-        "description": "Wo bestellt ihr das Essen?",
+        "description": "Wähle das Portal, über das du das Essen bestellst.",
         "data": {
           "base_url": "Bestellportal"
         },
         "data_description": {
-          "base_url": "Mit Häkchen markierte Portale sind getestet. Klappt es mit eurem, oder nicht? Bitte kurz als Issue auf GitHub melden."
+          "base_url": "Portale mit Häkchen wurden bereits erfolgreich getestet. Bitte melde auf GitHub, ob es mit deinem Portal funktioniert."
         },
         "sections": {
           "custom": {
-            "name": "Portal nicht in der Liste?",
+            "name": "Mein Portal fehlt in der Liste",
             "data": {
-              "custom_url": "Adresse"
+              "custom_url": "URL des Portals"
             },
             "data_description": {
-              "custom_url": "Aus der Adresszeile des Browsers kopieren"
+              "custom_url": "Öffne die Bestellseite im Browser und kopiere die URL aus der Adresszeile."
             }
           }
         }
       },
       "credentials": {
         "title": "Anmelden bei {portal}",
-        "description": "Mit denselben Zugangsdaten wie auf der Bestellseite.",
+        "description": "Gib die Zugangsdaten ein, mit denen du dich auch auf der Bestellseite anmeldest.",
         "data": {
-          "name": "Für wen?",
+          "name": "Für wen ist dieser Zugang?",
           "kartennummer": "Kartennummer",
           "passwort": "Passwort"
         },
         "data_description": {
-          "name": "z. B. der Name des Kindes"
+          "name": "Zum Beispiel der Vorname des Kindes. Er wird in Home Assistant als Gerätename angezeigt."
         }
       },
       "reauth_confirm": {
         "title": "Erneut anmelden",
-        "description": "Das Bestellportal hat das gespeicherte Passwort für Karte {kartennummer} abgelehnt. Bitte das aktuelle Passwort eingeben.",
+        "description": "Das Portal hat das gespeicherte Passwort für die Karte {kartennummer} abgelehnt. Bitte gib das aktuelle Passwort ein.",
         "data": {
           "passwort": "Passwort"
         }
       }
     },
     "error": {
-      "invalid_auth": "Anmeldung fehlgeschlagen. Bitte Kartennummer und Passwort prüfen.",
-      "cannot_connect": "Verbindung zum Server fehlgeschlagen.",
-      "unknown": "Unerwarteter Fehler.",
-      "invalid_url": "Die Adresse ist ungültig. Bitte die vollständige Adresse mit https:// eintragen.",
-      "url_required": "Bitte ein Bestellportal auswählen oder unter „Portal nicht in der Liste?“ eine Adresse eintragen.",
-      "url_both": "Bitte entweder ein Portal aus der Liste wählen oder eine Adresse eintragen, nicht beides."
+      "invalid_auth": "Die Anmeldung ist fehlgeschlagen. Bitte prüfe Kartennummer und Passwort.",
+      "cannot_connect": "Das Portal ist nicht erreichbar. Bitte prüfe die URL oder versuche es später noch einmal.",
+      "unknown": "Ein unerwarteter Fehler ist aufgetreten. Details stehen im Home-Assistant-Protokoll.",
+      "invalid_url": "Diese URL ist ungültig. Sie muss mit https:// beginnen.",
+      "url_required": "Bitte wähle ein Portal aus der Liste oder gib die URL deines Portals ein.",
+      "url_both": "Du hast ein Portal ausgewählt und zusätzlich eine URL eingegeben. Bitte nutze nur eins von beiden."
     },
     "abort": {
-      "already_configured": "Dieses Konto ist bereits eingerichtet.",
-      "reauth_successful": "Neues Passwort gespeichert."
+      "already_configured": "Dieser Zugang ist bereits eingerichtet.",
+      "reauth_successful": "Das neue Passwort wurde gespeichert."
     }
   },
   "options": {
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Abfrageintervall (Minuten)",
-          "switch_hour": "Umschalt-Stunde (aktuelles Essen -> nächster Schultag)"
+          "scan_interval": "Abfrageintervall in Minuten",
+          "switch_hour": "Umschaltzeit (Stunde)"
         },
         "data_description": {
-          "scan_interval": "Mindestens 30 Minuten. Für einen sofortigen Abruf die Action cantina.refresh nutzen."
+          "scan_interval": "Mindestens 30 Minuten. Für einen sofortigen Abruf gibt es die Aktion cantina.refresh.",
+          "switch_hour": "Ab dieser Stunde zeigt „Aktuelles Essen“ das Essen des nächsten Schultags statt des heutigen."
         }
       }
     }

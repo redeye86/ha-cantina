@@ -3,67 +3,68 @@
     "step": {
       "user": {
         "title": "Set up Cantina",
-        "description": "Where do you order your meals?",
+        "description": "Choose the portal you use to order meals.",
         "data": {
           "base_url": "Ordering portal"
         },
         "data_description": {
-          "base_url": "Portals with a check mark are tested. Does it work with yours, or not? Please let us know with a short GitHub issue."
+          "base_url": "Portals with a check mark have been tested successfully. Please let us know on GitHub whether it works with your portal."
         },
         "sections": {
           "custom": {
-            "name": "Portal not in the list?",
+            "name": "My portal is not in the list",
             "data": {
-              "custom_url": "Address"
+              "custom_url": "Portal URL"
             },
             "data_description": {
-              "custom_url": "Copy it from the browser's address bar"
+              "custom_url": "Open the ordering website in your browser and copy the URL from the address bar."
             }
           }
         }
       },
       "credentials": {
         "title": "Sign in to {portal}",
-        "description": "Use the same credentials as on the ordering website.",
+        "description": "Enter the credentials you also use on the ordering website.",
         "data": {
-          "name": "For whom?",
+          "name": "Who is this account for?",
           "kartennummer": "Card number",
           "passwort": "Password"
         },
         "data_description": {
-          "name": "e.g. the child's name"
+          "name": "For example the child's first name. It is shown as the device name in Home Assistant."
         }
       },
       "reauth_confirm": {
         "title": "Sign in again",
-        "description": "The ordering portal rejected the stored password for card {kartennummer}. Please enter the current password.",
+        "description": "The portal rejected the stored password for card {kartennummer}. Please enter the current password.",
         "data": {
           "passwort": "Password"
         }
       }
     },
     "error": {
-      "invalid_auth": "Login failed. Please check card number and password.",
-      "cannot_connect": "Could not connect to the server.",
-      "unknown": "Unexpected error.",
-      "invalid_url": "The address is invalid. Please enter the full address starting with https://.",
-      "url_required": "Please choose an ordering portal or enter an address under “Portal not in the list?”.",
-      "url_both": "Please either choose a portal from the list or enter an address, not both."
+      "invalid_auth": "Sign-in failed. Please check the card number and password.",
+      "cannot_connect": "The portal cannot be reached. Please check the URL or try again later.",
+      "unknown": "An unexpected error occurred. Details are in the Home Assistant log.",
+      "invalid_url": "This URL is invalid. It must start with https://.",
+      "url_required": "Please choose a portal from the list or enter the URL of your portal.",
+      "url_both": "You chose a portal and also entered a URL. Please use only one of them."
     },
     "abort": {
-      "already_configured": "This account is already configured.",
-      "reauth_successful": "New password saved."
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "The new password has been saved."
     }
   },
   "options": {
     "step": {
       "init": {
         "data": {
-          "scan_interval": "Poll interval (minutes)",
-          "switch_hour": "Switch hour (current meal -> next school day)"
+          "scan_interval": "Polling interval in minutes",
+          "switch_hour": "Switch time (hour)"
         },
         "data_description": {
-          "scan_interval": "At least 30 minutes. Use the cantina.refresh action for an immediate fetch."
+          "scan_interval": "At least 30 minutes. For an immediate update, use the cantina.refresh action.",
+          "switch_hour": "From this hour on, “Current meal” shows the next school day's meal instead of today's."
         }
       }
     }

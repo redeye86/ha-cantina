@@ -90,7 +90,7 @@ kurz vor der 15-Uhr-Bestellgrenze einen frischen Abruf per Automation auslösen.
 3. Das eigene Bestellportal aus der Liste wählen (siehe
    [Kompatible Instanzen](#kompatible-instanzen)). Mit ✓ markierte Portale
    sind mit echtem Login getestet. Steht das Portal nicht in der Liste:
-   "Portal nicht in der Liste?" aufklappen und die Adresse aus der
+   "Mein Portal fehlt in der Liste" aufklappen und die URL aus der
    Adresszeile des Browsers eintragen.
 4. Angeben, für wen der Eintrag ist (z.B. den Namen des Kindes, "Max"), und
    Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
