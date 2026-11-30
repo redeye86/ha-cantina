@@ -24,6 +24,9 @@ async def test_base_url_has_no_default(hass: HomeAssistant) -> None:
     result = await _start(hass)
     assert result["type"] is FlowResultType.FORM
     field = next(k for k in result["data_schema"].schema if k == "base_url")
+    # Must not be vol.Required: the frontend prefills required select fields
+    # with their first option (computeInitialHaFormData).
+    assert isinstance(field, vol.Optional)
     assert field.default is vol.UNDEFINED
     assert (field.description or {}).get("suggested_value") is None
 
@@ -116,3 +119,16 @@ async def test_description_placeholder(hass: HomeAssistant) -> None:
     """The example URL comes from the code (hassfest forbids URLs in strings)."""
     result = await _start(hass)
     assert result["description_placeholders"]["example_url"].startswith("https://")
+
+
+async def test_missing_url(hass: HomeAssistant) -> None:
+    """Submitting without a portal shows an error instead of picking one."""
+    for user_input in (
+        {"kartennummer": "1", "passwort": "pw"},
+        {"base_url": "  ", "kartennummer": "1", "passwort": "pw"},
+    ):
+        result = await _start(hass)
+        with patch(FLOW_CLIENT) as client_cls:
+            result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
+        assert result["errors"] == {"base_url": "url_required"}
+        client_cls.assert_not_called()

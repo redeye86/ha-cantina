@@ -55,7 +55,10 @@ BASE_URL_SELECTOR = selector.SelectSelector(
 STEP_USER_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
-        vol.Required(CONF_BASE_URL): BASE_URL_SELECTOR,
+        # Optional on purpose although it is required: the frontend preselects
+        # the first option of a *required* select field (Paderborn). The flow
+        # checks that a portal was chosen and shows "url_required" otherwise.
+        vol.Optional(CONF_BASE_URL): BASE_URL_SELECTOR,
         vol.Required(CONF_KARTENNUMMER): str,
         vol.Required(CONF_PASSWORT): PASSWORD_SELECTOR,
         vol.Optional(CONF_MANDANT): str,
@@ -123,8 +126,11 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            base_url = _normalize_base_url(user_input[CONF_BASE_URL])
-            if base_url is None:
+            raw_url = (user_input.get(CONF_BASE_URL) or "").strip()
+            base_url = _normalize_base_url(raw_url)
+            if not raw_url:
+                errors[CONF_BASE_URL] = "url_required"
+            elif base_url is None:
                 errors[CONF_BASE_URL] = "invalid_url"
             else:
                 user_input = {**user_input, CONF_BASE_URL: base_url}

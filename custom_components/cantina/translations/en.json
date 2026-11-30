@@ -28,7 +28,8 @@
       "invalid_auth": "Login failed. Please check card number and password.",
       "cannot_connect": "Could not connect to the server.",
       "unknown": "Unexpected error.",
-      "invalid_url": "Invalid address. Please enter a full URL starting with https://."
+      "invalid_url": "Invalid address. Please enter a full URL starting with https://.",
+      "url_required": "Please choose your ordering portal or enter its address."
     },
     "abort": {
       "already_configured": "This account is already configured.",

@@ -28,7 +28,8 @@
       "invalid_auth": "Anmeldung fehlgeschlagen. Bitte Kartennummer und Passwort prüfen.",
       "cannot_connect": "Verbindung zum Server fehlgeschlagen.",
       "unknown": "Unerwarteter Fehler.",
-      "invalid_url": "Ungültige Adresse. Bitte eine vollständige URL mit https:// eingeben."
+      "invalid_url": "Ungültige Adresse. Bitte eine vollständige URL mit https:// eingeben.",
+      "url_required": "Bitte das eigene Bestellportal auswählen oder seine Adresse eintragen."
     },
     "abort": {
       "already_configured": "Dieses Konto ist bereits eingerichtet.",
