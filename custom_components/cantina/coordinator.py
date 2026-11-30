@@ -19,6 +19,8 @@ _LOGGER = logging.getLogger(__name__)
 # into next Monday).
 WEEKS_TO_FETCH = 2
 
+type CantinaConfigEntry = ConfigEntry["SchulessenCoordinator"]
+
 
 class SchulessenCoordinator(DataUpdateCoordinator[list[MenuDay]]):
     """Fetches the current and next week's menu plan on a schedule."""

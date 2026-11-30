@@ -16,14 +16,14 @@ cards:
       icon: mdi:alert
       hide_state: true
   - type: tile
-    entity: sensor.schulessen_bestellt_heute
+    entity: sensor.schulessen_aktuelles_essen
     name: Aktuelles Essen
   - type: grid
     columns: 2
     square: false
     cards:
       - type: tile
-        entity: sensor.schulessen_naechster_schultag
+        entity: sensor.schulessen_nachster_schultag
         name: Nächster Schultag
       - type: tile
         entity: sensor.schulessen_bestellungen_im_voraus

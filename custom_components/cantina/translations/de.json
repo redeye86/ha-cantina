@@ -3,11 +3,17 @@
     "step": {
       "user": {
         "title": "Cantina – Schul- und Kantinenessen (OPC)",
+        "description": "Bestellportal auswählen oder dessen Adresse eintragen (z.B. `{example_url}`).\n\n✅ mit echtem Login getestet · ⚠️ ungetestet: gleiche Software, aber Menüplan und Bestellstatus konnten noch nicht geprüft werden. Rückmeldungen bitte als Issue auf GitHub.",
         "data": {
+          "name": "Name",
+          "base_url": "Bestellportal (Basis-URL)",
           "kartennummer": "Kartennummer",
           "passwort": "Passwort",
-          "base_url": "Basis-URL",
           "mandant": "Mandant (optional)"
+        },
+        "data_description": {
+          "name": "Name der Person bzw. des Kindes, z.B. „Max“. Wird zum Gerätenamen und zum Anfang der Entity-IDs (sensor.max_…). Für mehrere Kinder je ein Eintrag mit eigenem Namen.",
+          "base_url": "Die Adresse, unter der man sich sonst im Browser zum Bestellen anmeldet, ohne `/login`."
         }
       },
       "reauth_confirm": {
@@ -21,7 +27,8 @@
     "error": {
       "invalid_auth": "Anmeldung fehlgeschlagen. Bitte Kartennummer und Passwort prüfen.",
       "cannot_connect": "Verbindung zum Server fehlgeschlagen.",
-      "unknown": "Unerwarteter Fehler."
+      "unknown": "Unerwarteter Fehler.",
+      "invalid_url": "Ungültige Adresse. Bitte eine vollständige URL mit https:// eingeben."
     },
     "abort": {
       "already_configured": "Dieses Konto ist bereits eingerichtet.",
@@ -38,6 +45,27 @@
         "data_description": {
           "scan_interval": "Mindestens 30 Minuten. Für einen sofortigen Abruf die Action cantina.refresh nutzen."
         }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ordered_today": {
+        "name": "Aktuelles Essen"
+      },
+      "next_school_day": {
+        "name": "Nächster Schultag"
+      },
+      "menuplan": {
+        "name": "Menüplan"
+      },
+      "advance_orders": {
+        "name": "Bestellungen im Voraus"
+      }
+    },
+    "binary_sensor": {
+      "not_ordered": {
+        "name": "Nicht bestellt"
       }
     }
   }

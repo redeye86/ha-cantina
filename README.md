@@ -44,23 +44,31 @@ Paderborn bis 15:00 Uhr am Vortag). Deshalb zielen die Warn-Entities nicht
 auf "heute" (das ist längst fixiert), sondern auf den **nächsten Schultag**,
 also den Tag, für den man jetzt noch etwas ändern kann.
 
-- **`sensor.schulessen_bestellt_heute`** (Anzeigename "Schulessen aktuelles
-  Essen") – zeigt bis 14:00 Uhr das heutige bestellte Gericht, danach
+Pro Konto (also pro Kind bzw. Person) legt die Integration ein Gerät mit
+diesen Entities an. Die IDs beginnen mit dem Namen, der bei der Einrichtung
+vergeben wurde, hier als `<name>` geschrieben (Standard: `schulessen`):
+
+- **`sensor.<name>_aktuelles_essen`** – zeigt bis 14:00 Uhr das heutige bestellte Gericht, danach
   automatisch das des nächsten Schultags (Umschalt-Stunde einstellbar über
   die Integrations-Optionen). Zustand ist nur der Gerichtname; `date`,
   `weekday` und `is_today` liegen als Attribute daneben, damit man sie in
   einer Karte frei formatieren kann (fertige Karte:
   [`aktuelles_essen.yaml`](examples/cards/aktuelles_essen.yaml)).
-- **`sensor.schulessen_naechster_schultag`** – bestelltes Gericht (oder
+- **`sensor.<name>_nachster_schultag`** – bestelltes Gericht (oder
   "Nichts bestellt") für den nächsten Tag mit Angeboten.
-- **`sensor.schulessen_menueplan`** – Liste aller kommenden Tage (aktuelle +
+- **`sensor.<name>_menuplan`** – Liste aller kommenden Tage (aktuelle +
   nächste Woche) mit allen verfügbaren Gerichten je Tag und ob/welches
   bestellt wurde (Attribut `days`).
-- **`sensor.schulessen_bestellungen_im_voraus`** – Anzahl der Tage ab heute,
+- **`sensor.<name>_bestellungen_im_voraus`** – Anzahl der Tage ab heute,
   für die bereits eine Bestellung vorliegt.
-- **`binary_sensor.schulessen_nicht_bestellt`** – **on**, wenn es für den
+- **`binary_sensor.<name>_nicht_bestellt`** – **on**, wenn es für den
   nächsten Schultag Angebote gibt, aber nichts bestellt wurde. Damit lässt
   sich eine Erinnerungs-Automation bauen.
+
+Die IDs oben gelten für Home Assistant auf Deutsch. Bei anderer
+Systemsprache entstehen sie aus den übersetzten Namen, auf Englisch z.B.
+`sensor.<name>_current_meal`. Installationen von Version 0.1.2 oder älter
+behalten ihre bisherigen IDs, siehe [Entity-IDs bis 0.1.2](#entity-ids-bis-012).
 
 Die Integration bestellt nichts – sie liest nur.
 
@@ -79,18 +87,29 @@ kurz vor der 15-Uhr-Bestellgrenze einen frischen Abruf per Automation auslösen.
    Repository", Kategorie Integration, hinzufügen.)
 2. Einstellungen → Geräte & Dienste → Integration hinzufügen → "Cantina"
    suchen.
-3. Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
-   Bestellseite) und die Basis-URL der eigenen Instanz (Standard ist
-   Paderborn).
+3. Einen Namen vergeben, z.B. den des Kindes ("Max"). Er wird zum
+   Gerätenamen und zum Anfang der Entity-IDs. Standard ist "Schulessen".
+4. Das eigene Bestellportal aus der Liste wählen oder dessen Adresse
+   eintragen (siehe [Kompatible Instanzen](#kompatible-instanzen)). Es gibt
+   bewusst keine Vorauswahl. ⚠️ markiert Instanzen, die noch nicht mit
+   echtem Login getestet sind.
+5. Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
+   Bestellseite).
 
 Ändert sich das Passwort im Bestellportal, hört die Integration auf
 abzufragen und Home Assistant meldet unter Einstellungen "Erneute Anmeldung
 erforderlich". Dort das neue Passwort eingeben, eine Neueinrichtung ist nicht
 nötig.
 
-Die Entities heißen unabhängig vom Integrationsnamen
-`sensor.schulessen_*` bzw. `binary_sensor.schulessen_nicht_bestellt`. Wer
-mehrere Konten einrichtet, bekommt für das zweite Konto IDs mit `_2` am Ende.
+### Mehrere Kinder oder Personen
+
+Jedes Kind hat im Bestellportal einen eigenen Zugang (eigene Kartennummer).
+Für jedes Kind die Integration einfach noch einmal hinzufügen, mit eigenem
+Namen und den Zugangsdaten des Kindes. Jedes Kind bekommt ein eigenes Gerät
+und eigene Entities, z.B. `binary_sensor.max_nicht_bestellt` und
+`binary_sensor.lena_nicht_bestellt`. Der Name lässt sich später unter
+Geräte & Dienste umbenennen (Eintrag umbenennen); die Entity-IDs ändern sich
+dadurch nicht automatisch.
 
 ## Kompatible Instanzen
 
@@ -132,7 +151,8 @@ erstellen**, wenn
   bzw. als getestet markiert.
 
 Die Liste enthält Instanzen, die öffentlich auffindbar sind und technisch zur
-WebApp passen (Stand November 2026).
+WebApp passen (Stand November 2026). Dieselbe Liste steht bei der
+Einrichtung zur Auswahl; jede andere Adresse kann trotzdem eingetragen werden.
 
 Legende (alles ohne Login geprüft, außer Paderborn): ✅ öffentlicher
 Speiseplan wird vom Parser gelesen · 🔒 Speiseplan nur nach Login sichtbar ·
@@ -190,7 +210,8 @@ ist. Einstellbar sind Uhrzeit, Wochentage und die Aktionen; in Texten stehen
 `{{ weekday }}` und `{{ date }}` für den betroffenen Tag bereit, z.B. als
 Nachricht `Für {{ weekday }} ({{ date }}) wurde noch nichts bestellt!`. Die Uhrzeit
 sollte vor der Bestellfrist der eigenen Instanz liegen (Paderborn: 15:00 am
-Vortag, andere Instanzen haben andere Fristen).
+Vortag, andere Instanzen haben andere Fristen). Bei mehreren Kindern pro Kind
+eine Automation aus dem Blueprint anlegen und jeweils dessen Sensoren wählen.
 
 ## Beispiele: Karten und Automationen
 
@@ -198,6 +219,11 @@ Fertige YAML-Dateien zum Kopieren liegen in [`examples/`](examples/). Karten
 im Dashboard über "Karte hinzufügen → Manuell" einfügen, Automationen über
 "Automation erstellen → Als YAML bearbeiten". `notify.mobile_app_dein_handy`
 durch das eigene Benachrichtigungsziel ersetzen.
+
+Die Beispiele verwenden die IDs für den Standardnamen "Schulessen"
+(`sensor.schulessen_…`). Bei einem anderen Namen, z.B. "Max", `schulessen_`
+durch `max_` ersetzen; für Installationen bis 0.1.2 siehe
+[Entity-IDs bis 0.1.2](#entity-ids-bis-012).
 
 | Datei | Inhalt |
 |---|---|
@@ -211,7 +237,7 @@ durch das eigene Benachrichtigungsziel ersetzen.
 | [`automations/wochenplan_sonntag.yaml`](examples/automations/wochenplan_sonntag.yaml) | Sonntagabends Wochenübersicht mit fehlenden Bestellungen |
 
 Zu den Karten: Die Sensor-*Zustände* sind bewusst kurz (z.B. "10 Tage" bei
-`sensor.schulessen_menueplan`), die Gerichte stecken in den Attributen `days`
+`sensor.<name>_menuplan`), die Gerichte stecken in den Attributen `days`
 bzw. `options`. Die `title:`-Zeile einer Markdown-Karte wird nicht templated,
 eine wechselnde Überschrift muss deshalb in `content` stehen. `date` ist
 ISO-Format (`YYYY-MM-DD`) und lässt sich mit
@@ -223,7 +249,7 @@ Ist an einem Tag keine Schule, schreibt das Portal in jede Menü-Spalte z.B.
 "keine Mensaverpflegung". Solche Einträge gelten nicht als Gericht: Der Tag
 hat dann keine Angebote, wird bei "nächster Schultag" übersprungen und löst
 **keine** "nicht bestellt"-Warnung aus. Im Attribut `days` von
-`sensor.schulessen_menueplan` taucht der Tag trotzdem auf, mit leeren
+`sensor.<name>_menuplan` taucht der Tag trotzdem auf, mit leeren
 `options` und dem Hinweistext im Feld `note`.
 
 Erkannt werden Texte wie "keine Mensaverpflegung", "kein Essen/Angebot",
@@ -261,17 +287,25 @@ Integration. Einmalig:
    Assistant neu starten.
 3. "Cantina" mit denselben Zugangsdaten neu einrichten.
 
-Die meisten Entity-IDs bleiben dieselben. Geändert haben sich:
+Danach gelten die Entity-IDs wie unter [Funktionsumfang](#funktionsumfang)
+beschrieben. Automationen und Karten auf diese IDs anpassen, oder die
+Entities in Home Assistant auf die alten IDs umbenennen. Die Action heißt
+jetzt `cantina.refresh` statt `schulessen_lspb.refresh`.
 
-| alt | neu |
+## Entity-IDs bis 0.1.2
+
+Bis Version 0.1.2 hatte jedes Konto feste IDs, ein zweites Konto bekam `_2`
+am Ende. Wer schon eingerichtet hat, behält diese IDs auch nach dem Update,
+Automationen und Karten laufen also weiter. Nur Anzeigenamen ändern sich
+(Gerätename plus Funktion). Neu eingerichtete Konten bekommen die neuen IDs:
+
+| bis 0.1.2 | neu (Name "Schulessen") |
 |---|---|
-| Action `schulessen_lspb.refresh` | `cantina.refresh` |
-| `sensor.schulessen_menuplan` | `sensor.schulessen_menueplan` |
-| `sensor.schulessen_nachster_schultag` | `sensor.schulessen_naechster_schultag` |
-
-Die alten IDs entstanden aus den Anzeigenamen, die neuen sind fest
-vorgegeben. Automationen und Karten, die diese Namen nutzen, anpassen oder
-die neuen Entities in Home Assistant auf die alte ID umbenennen.
+| `sensor.schulessen_bestellt_heute` | `sensor.schulessen_aktuelles_essen` |
+| `sensor.schulessen_naechster_schultag` | `sensor.schulessen_nachster_schultag` |
+| `sensor.schulessen_menueplan` | `sensor.schulessen_menuplan` |
+| `sensor.schulessen_bestellungen_im_voraus` | unverändert |
+| `binary_sensor.schulessen_nicht_bestellt` | unverändert |
 
 ## Lizenz
 

@@ -2,7 +2,7 @@
 type: markdown
 title: Verfügbare Gerichte
 content: |
-  {%- for o in state_attr('sensor.schulessen_bestellt_heute', 'options') or [] %}
+  {%- for o in state_attr('sensor.schulessen_aktuelles_essen', 'options') or [] %}
   - {{ '✅' if o.ordered else '▫️' }} {{ o.column }}: {{ o.description }}{% if o.price %} ({{ o.price }}){% endif %}
   {%- else %}
   _Keine Angebote._

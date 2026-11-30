@@ -196,7 +196,13 @@ class SchulessenClient:
         headers = {"X-Requested-With": "XMLHttpRequest", **csrf_headers}
 
         async with self._session.post(
-            self._base_url + "/api/login/authenticate", json=payload, headers=headers, ssl=_SSL_CONTEXT
+            self._base_url + "/api/login/authenticate",
+            json=payload,
+            headers=headers,
+            ssl=_SSL_CONTEXT,
+            # The credentials go to exactly this address: a redirect (307/308
+            # would resend the body) must not carry them to another host.
+            allow_redirects=False,
         ) as resp:
             if resp.status == 200:
                 self._logged_in = True

@@ -3,7 +3,7 @@
 type: markdown
 title: Schulessen Menüplan
 content: |
-  {%- for day in state_attr('sensor.schulessen_menueplan', 'days') or [] %}
+  {%- for day in state_attr('sensor.schulessen_menuplan', 'days') or [] %}
   **{{ day.weekday }}, {{ strptime(day.date, '%Y-%m-%d').strftime('%d.%m.') }}**
   {%- if day.note %}
   - _{{ day.note }}_

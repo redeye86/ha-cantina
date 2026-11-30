@@ -5,10 +5,10 @@ triggers:
     at: "06:45:00"
 conditions:
   - condition: template
-    value_template: "{{ state_attr('sensor.schulessen_bestellt_heute', 'is_today') == true }}"
+    value_template: "{{ state_attr('sensor.schulessen_aktuelles_essen', 'is_today') == true }}"
 actions:
   - action: notify.mobile_app_dein_handy
     data:
       title: Schulessen heute
-      message: "{{ states('sensor.schulessen_bestellt_heute') }}"
+      message: "{{ states('sensor.schulessen_aktuelles_essen') }}"
 mode: single

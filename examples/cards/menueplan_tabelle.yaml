@@ -5,7 +5,7 @@ title: Schulessen – Übersicht
 content: |
   | Tag | Gericht |
   |---|---|
-  {%- for day in state_attr('sensor.schulessen_menueplan', 'days') or [] %}
+  {%- for day in state_attr('sensor.schulessen_menuplan', 'days') or [] %}
   {%- set ordered = day.options | selectattr('ordered') | map(attribute='description') | list %}
   | {{ day.weekday[:2] }} {{ strptime(day.date, '%Y-%m-%d').strftime('%d.%m.') }} | {% if day.note %}_{{ day.note }}_{% elif ordered %}{{ ordered | join(', ') }}{% else %}⚠️ nichts bestellt{% endif %} |
   {%- endfor %}

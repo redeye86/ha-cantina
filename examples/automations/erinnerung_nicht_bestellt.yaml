@@ -16,6 +16,6 @@ actions:
     data:
       title: Schulessen
       message: >
-        Für {{ state_attr('sensor.schulessen_naechster_schultag', 'weekday') }}
+        Für {{ state_attr('sensor.schulessen_nachster_schultag', 'weekday') }}
         wurde noch nichts bestellt!
 mode: single

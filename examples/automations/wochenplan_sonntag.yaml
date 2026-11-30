@@ -14,7 +14,7 @@ actions:
     data:
       title: Schulessen diese Woche
       message: |
-        {%- for day in (state_attr('sensor.schulessen_menueplan', 'days') or [])[:5] %}
+        {%- for day in (state_attr('sensor.schulessen_menuplan', 'days') or [])[:5] %}
         {%- set ordered = day.options | selectattr('ordered') | map(attribute='description') | list %}
         {{ day.weekday[:2] }}: {% if day.note %}{{ day.note }}{% elif ordered %}{{ ordered | join(', ') }}{% else %}⚠️ nichts bestellt{% endif %}
         {%- endfor %}

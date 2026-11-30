@@ -132,6 +132,6 @@ async def test_stored_short_interval_is_clamped(hass: HomeAssistant) -> None:
         client_cls.return_value.get_menu_week = AsyncMock(return_value=[])
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     assert coordinator.update_interval.total_seconds() == 30 * 60
     assert coordinator.config_entry is entry

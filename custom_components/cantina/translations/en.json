@@ -3,11 +3,17 @@
     "step": {
       "user": {
         "title": "Cantina – School and canteen meals (OPC)",
+        "description": "Choose your ordering portal or enter its address (e.g. `{example_url}`).\n\n✅ tested with a real login · ⚠️ untested: same software, but the menu and order status could not be verified yet. Please report results as a GitHub issue.",
         "data": {
+          "name": "Name",
+          "base_url": "Ordering portal (base URL)",
           "kartennummer": "Card number",
           "passwort": "Password",
-          "base_url": "Base URL",
           "mandant": "Tenant override (optional)"
+        },
+        "data_description": {
+          "name": "Name of the person or child, e.g. “Max”. Becomes the device name and the start of the entity IDs (sensor.max_…). Add one entry with its own name per child.",
+          "base_url": "The address you use in the browser to log in and order, without `/login`."
         }
       },
       "reauth_confirm": {
@@ -21,7 +27,8 @@
     "error": {
       "invalid_auth": "Login failed. Please check card number and password.",
       "cannot_connect": "Could not connect to the server.",
-      "unknown": "Unexpected error."
+      "unknown": "Unexpected error.",
+      "invalid_url": "Invalid address. Please enter a full URL starting with https://."
     },
     "abort": {
       "already_configured": "This account is already configured.",
@@ -38,6 +45,27 @@
         "data_description": {
           "scan_interval": "At least 30 minutes. Use the cantina.refresh action for an immediate fetch."
         }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ordered_today": {
+        "name": "Current meal"
+      },
+      "next_school_day": {
+        "name": "Next school day"
+      },
+      "menuplan": {
+        "name": "Menu plan"
+      },
+      "advance_orders": {
+        "name": "Advance orders"
+      }
+    },
+    "binary_sensor": {
+      "not_ordered": {
+        "name": "Not ordered"
       }
     }
   }

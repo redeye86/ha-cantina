@@ -39,7 +39,9 @@ blueprint:
               value: sun
     not_ordered_sensor:
       name: "Sensor \"nicht bestellt\""
-      default: binary_sensor.schulessen_nicht_bestellt
+      description: >-
+        Bei mehreren Kindern/Personen den Sensor der Person wählen, z.B.
+        binary_sensor.max_nicht_bestellt (pro Person eine Automation).
       selector:
         entity:
           filter:
@@ -48,7 +50,6 @@ blueprint:
     next_day_sensor:
       name: "Sensor \"nächster Schultag\""
       description: Liefert Wochentag und Datum für die Nachricht (Variablen `weekday` und `date`).
-      default: sensor.schulessen_naechster_schultag
       selector:
         entity:
           filter:

@@ -4,13 +4,12 @@ from __future__ import annotations
 from datetime import date
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_SWITCH_HOUR, DEFAULT_SWITCH_HOUR, DOMAIN
+from .const import CONF_SWITCH_HOUR, DEFAULT_SWITCH_HOUR
+from .coordinator import CantinaConfigEntry
+from .entity import CantinaEntity
 from .helpers import count_advance_orders, next_school_day, relevant_day, sorted_from
 
 
@@ -32,27 +31,21 @@ def _day_to_dict(day) -> dict:
     }
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+async def async_setup_entry(
+    hass: HomeAssistant, entry: CantinaConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
     async_add_entities(
         [
-            SchulessenOrderedTodaySensor(coordinator, entry),
-            SchulessenNextSchoolDaySensor(coordinator, entry),
-            SchulessenMenuplanSensor(coordinator, entry),
-            SchulessenAdvanceOrdersSensor(coordinator, entry),
+            SchulessenOrderedTodaySensor(entry, "ordered_today"),
+            SchulessenNextSchoolDaySensor(entry, "next_school_day"),
+            SchulessenMenuplanSensor(entry, "menuplan"),
+            SchulessenAdvanceOrdersSensor(entry, "advance_orders"),
         ]
     )
 
 
-class _BaseSchulessenSensor(CoordinatorEntity, SensorEntity):
-    def __init__(self, coordinator, entry: ConfigEntry) -> None:
-        super().__init__(coordinator)
-        self._entry = entry
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name="Schulessen",
-            manufacturer="OPC AG",
-        )
+class _BaseSchulessenSensor(CantinaEntity, SensorEntity):
+    """Common base for all sensors of one account."""
 
 
 class SchulessenOrderedTodaySensor(_BaseSchulessenSensor):
@@ -65,15 +58,7 @@ class SchulessenOrderedTodaySensor(_BaseSchulessenSensor):
     the state string) so a dashboard card can format them however it wants.
     """
 
-    _attr_name = "Schulessen aktuelles Essen"
     _attr_icon = "mdi:food"
-
-    def __init__(self, coordinator, entry: ConfigEntry) -> None:
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{entry.entry_id}_ordered_today"
-        # Fixed, documented entity ID (README examples, blueprint); HA
-        # appends _2 etc. if a second account is configured.
-        self.entity_id = "sensor.schulessen_bestellt_heute"
 
     def _switch_hour(self) -> int:
         return self._entry.options.get(CONF_SWITCH_HOUR, DEFAULT_SWITCH_HOUR)
@@ -107,15 +92,7 @@ class SchulessenNextSchoolDaySensor(_BaseSchulessenSensor):
     actually matters for a "did I forget to order?" automation.
     """
 
-    _attr_name = "Schulessen nächster Schultag"
     _attr_icon = "mdi:calendar-arrow-right"
-
-    def __init__(self, coordinator, entry: ConfigEntry) -> None:
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{entry.entry_id}_next_school_day"
-        # Fixed, documented entity ID (README examples, blueprint); HA
-        # appends _2 etc. if a second account is configured.
-        self.entity_id = "sensor.schulessen_naechster_schultag"
 
     @property
     def native_value(self) -> str | None:
@@ -135,16 +112,8 @@ class SchulessenNextSchoolDaySensor(_BaseSchulessenSensor):
 class SchulessenMenuplanSensor(_BaseSchulessenSensor):
     """Full forward-looking menu plan (current + next week) as an attribute list."""
 
-    _attr_name = "Schulessen Menüplan"
     _attr_icon = "mdi:calendar-text"
     _attr_native_unit_of_measurement = "Tage"
-
-    def __init__(self, coordinator, entry: ConfigEntry) -> None:
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{entry.entry_id}_menuplan"
-        # Fixed, documented entity ID (README examples, blueprint); HA
-        # appends _2 etc. if a second account is configured.
-        self.entity_id = "sensor.schulessen_menueplan"
 
     @property
     def native_value(self) -> int:
@@ -163,16 +132,8 @@ class SchulessenMenuplanSensor(_BaseSchulessenSensor):
 class SchulessenAdvanceOrdersSensor(_BaseSchulessenSensor):
     """How many upcoming school days already have an order placed."""
 
-    _attr_name = "Schulessen Bestellungen im Voraus"
     _attr_icon = "mdi:calendar-check"
     _attr_native_unit_of_measurement = "Tage"
-
-    def __init__(self, coordinator, entry: ConfigEntry) -> None:
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{entry.entry_id}_advance_orders"
-        # Fixed, documented entity ID (README examples, blueprint); HA
-        # appends _2 etc. if a second account is configured.
-        self.entity_id = "sensor.schulessen_bestellungen_im_voraus"
 
     @property
     def native_value(self) -> int:

@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import logging
+from urllib.parse import urlsplit, urlunsplit
 from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
@@ -17,10 +19,11 @@ from .const import (
     CONF_KARTENNUMMER,
     CONF_MANDANT,
     CONF_SWITCH_HOUR,
-    DEFAULT_BASE_URL,
+    DEFAULT_NAME,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DEFAULT_SWITCH_HOUR,
     DOMAIN,
+    KNOWN_INSTANCES,
     MIN_SCAN_INTERVAL_MINUTES,
 )
 
@@ -32,14 +35,49 @@ PASSWORD_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
 )
 
+# No default on purpose: every user has to pick or type their own portal,
+# otherwise credentials could end up at somebody else's instance.
+BASE_URL_SELECTOR = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=[
+            selector.SelectOptionDict(
+                value=url,
+                label=f"{'✅' if tested else '⚠️'} {name} – {url}",
+            )
+            for name, url, tested in KNOWN_INSTANCES
+        ],
+        custom_value=True,
+        sort=False,
+        mode=selector.SelectSelectorMode.DROPDOWN,
+    )
+)
+
 STEP_USER_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
+        vol.Required(CONF_BASE_URL): BASE_URL_SELECTOR,
         vol.Required(CONF_KARTENNUMMER): str,
         vol.Required(CONF_PASSWORT): PASSWORD_SELECTOR,
-        vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): str,
         vol.Optional(CONF_MANDANT): str,
     }
 )
+
+
+def _normalize_base_url(value: str) -> str | None:
+    """Return a clean https base URL, or None if the input is not usable.
+
+    Plain http is refused: the card number and password are sent to this
+    address. A pasted login page URL (".../login") is reduced to its base.
+    """
+    parts = urlsplit(value.strip())
+    if parts.scheme.lower() != "https" or not parts.hostname:
+        return None
+    path = parts.path.rstrip("/")
+    if path.lower().endswith("/login"):
+        path = path[: -len("/login")]
+    netloc = parts.netloc.lower()
+    return urlunsplit(("https", netloc, path, "", ""))
+
 
 STEP_REAUTH_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORT): PASSWORD_SELECTOR})
 
@@ -85,20 +123,37 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            error = await self._async_check_login(
-                user_input[CONF_BASE_URL],
-                user_input[CONF_KARTENNUMMER],
-                user_input[CONF_PASSWORT],
-                user_input.get(CONF_MANDANT),
-            )
-            if error:
-                errors["base"] = error
+            base_url = _normalize_base_url(user_input[CONF_BASE_URL])
+            if base_url is None:
+                errors[CONF_BASE_URL] = "invalid_url"
             else:
+                user_input = {**user_input, CONF_BASE_URL: base_url}
+                error = await self._async_check_login(
+                    base_url,
+                    user_input[CONF_KARTENNUMMER],
+                    user_input[CONF_PASSWORT],
+                    user_input.get(CONF_MANDANT),
+                )
+                if error:
+                    errors["base"] = error
+            if not errors:
                 await self.async_set_unique_id(f"{user_input[CONF_BASE_URL]}_{user_input[CONF_KARTENNUMMER]}")
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title="Schulessen", data=user_input)
+                # The name only lives in the entry title (renamable in the UI).
+                data = {k: v for k, v in user_input.items() if k != CONF_NAME}
+                title = user_input.get(CONF_NAME, "").strip() or DEFAULT_NAME
+                return self.async_create_entry(title=title, data=data)
 
-        return self.async_show_form(step_id="user", data_schema=STEP_USER_SCHEMA, errors=errors)
+        return self.async_show_form(
+            step_id="user",
+            # Keep what was entered when the form is shown again after an error.
+            data_schema=self.add_suggested_values_to_schema(
+                STEP_USER_SCHEMA,
+                {k: v for k, v in (user_input or {}).items() if k != CONF_PASSWORT},
+            ),
+            errors=errors,
+            description_placeholders={"example_url": "https://schule.ddns.opc-asp.de"},
+        )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Start reauth after the portal rejected the stored password."""
