@@ -46,7 +46,7 @@ also den Tag, für den man jetzt noch etwas ändern kann.
 
 Pro Konto (also pro Kind bzw. Person) legt die Integration ein Gerät mit
 diesen Entities an. Die IDs beginnen mit dem Namen, der bei der Einrichtung
-vergeben wurde, hier als `<name>` geschrieben (Standard: `schulessen`):
+vergeben wurde, hier als `<name>` geschrieben (ohne Namen: `schulessen`):
 
 - **`sensor.<name>_aktuelles_essen`** – zeigt bis 14:00 Uhr das heutige bestellte Gericht, danach
   automatisch das des nächsten Schultags (Umschalt-Stunde einstellbar über
@@ -95,7 +95,7 @@ kurz vor der 15-Uhr-Bestellgrenze einen frischen Abruf per Automation auslösen.
 4. Angeben, für wen der Eintrag ist (z.B. den Namen des Kindes, "Max"), und
    Kartennummer und Passwort eingeben (dieselben Zugangsdaten wie auf der
    Bestellseite). Der Name wird zum Gerätenamen und zum Anfang der
-   Entity-IDs, Standard ist "Schulessen".
+   Entity-IDs. Bleibt das Feld leer, heißt der Eintrag "Schulessen".
 
 Ändert sich das Passwort im Bestellportal, hört die Integration auf
 abzufragen und Home Assistant meldet unter Einstellungen "Erneute Anmeldung
@@ -221,7 +221,7 @@ im Dashboard über "Karte hinzufügen → Manuell" einfügen, Automationen über
 "Automation erstellen → Als YAML bearbeiten". `notify.mobile_app_dein_handy`
 durch das eigene Benachrichtigungsziel ersetzen.
 
-Die Beispiele verwenden die IDs für den Standardnamen "Schulessen"
+Die Beispiele verwenden die IDs für einen Eintrag ohne Namen ("Schulessen")
 (`sensor.schulessen_…`). Bei einem anderen Namen, z.B. "Max", `schulessen_`
 durch `max_` ersetzen; für Installationen bis 0.1.2 siehe
 [Entity-IDs bis 0.1.2](#entity-ids-bis-012).

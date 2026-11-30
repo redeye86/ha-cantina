@@ -82,7 +82,9 @@ STEP_USER_SCHEMA = vol.Schema(
 
 STEP_CREDENTIALS_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
+        # Optional and empty: "Für wen?" reads oddly with a prefilled
+        # "Schulessen". Left empty, the entry falls back to DEFAULT_NAME.
+        vol.Optional(CONF_NAME): str,
         vol.Required(CONF_KARTENNUMMER): str,
         vol.Required(CONF_PASSWORT): PASSWORD_SELECTOR,
     }
@@ -193,7 +195,7 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = error
             else:
                 # The name only lives in the entry title (renamable in the UI).
-                title = user_input.get(CONF_NAME, "").strip() or DEFAULT_NAME
+                title = (user_input.get(CONF_NAME) or "").strip() or DEFAULT_NAME
                 return self.async_create_entry(
                     title=title,
                     data={

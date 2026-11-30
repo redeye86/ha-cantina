@@ -64,6 +64,10 @@ async def test_list_entry_then_credentials(hass: HomeAssistant) -> None:
     assert result["step_id"] == "credentials"
     assert result["description_placeholders"]["portal"] == "Stadt Paderborn"
     assert {str(k) for k in result["data_schema"].schema} == {"name", "kartennummer", "passwort"}
+    name = _field(result["data_schema"], "name")
+    # No asterisk and no prefilled value; empty falls back to "Schulessen".
+    assert isinstance(name, vol.Optional)
+    assert name.default is vol.UNDEFINED
 
     with patch(FLOW_CLIENT) as client_cls, patch(SETUP, return_value=True):
         client_cls.return_value.login = AsyncMock()
@@ -88,12 +92,12 @@ async def test_own_address_is_normalized(hass: HomeAssistant) -> None:
     with patch(FLOW_CLIENT) as client_cls, patch(SETUP, return_value=True):
         client_cls.return_value.login = AsyncMock()
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"kartennummer": "1", "passwort": "pw"}
+            result["flow_id"], {"name": "  ", "kartennummer": "1", "passwort": "pw"}
         )
         await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Schulessen"  # default name
+    assert result["title"] == "Schulessen"  # empty name falls back
     assert result["data"]["base_url"] == "https://meine-schule.ddns.opc-asp.de"
     assert client_cls.call_args.kwargs["base_url"] == "https://meine-schule.ddns.opc-asp.de"
 
