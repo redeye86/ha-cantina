@@ -3,17 +3,19 @@
     "step": {
       "user": {
         "title": "Cantina – Schul- und Kantinenessen (OPC)",
-        "description": "Bestellportal auswählen oder dessen Adresse eintragen (z.B. `{example_url}`).\n\n✅ mit echtem Login getestet · ⚠️ ungetestet: gleiche Software, aber Menüplan und Bestellstatus konnten noch nicht geprüft werden. Rückmeldungen bitte als Issue auf GitHub.",
+        "description": "Für jedes Kind bzw. jede Person einen eigenen Eintrag anlegen.\n\n⚠️ = gleiche Software, aber Menüplan und Bestellstatus konnten noch nicht geprüft werden. Rückmeldungen bitte als Issue auf GitHub.",
         "data": {
           "name": "Name",
-          "base_url": "Bestellportal (Basis-URL)",
+          "base_url": "Bestellportal",
+          "custom_url": "Andere Adresse",
           "kartennummer": "Kartennummer",
           "passwort": "Passwort",
           "mandant": "Mandant (optional)"
         },
         "data_description": {
           "name": "Name der Person bzw. des Kindes, z.B. „Max“. Wird zum Gerätenamen und zum Anfang der Entity-IDs (sensor.max_…). Für mehrere Kinder je ein Eintrag mit eigenem Namen.",
-          "base_url": "Die Adresse, unter der man sich sonst im Browser zum Bestellen anmeldet, ohne `/login`."
+          "base_url": "Aus der Liste wählen ODER unten eine andere Adresse eintragen. ✅ mit echtem Login getestet · ⚠️ ungetestet.",
+          "custom_url": "Nur falls das Portal nicht in der Liste steht: die Adresse, unter der man sich im Browser zum Bestellen anmeldet, z.B. `{example_url}`"
         }
       },
       "reauth_confirm": {
@@ -29,7 +31,8 @@
       "cannot_connect": "Verbindung zum Server fehlgeschlagen.",
       "unknown": "Unerwarteter Fehler.",
       "invalid_url": "Ungültige Adresse. Bitte eine vollständige URL mit https:// eingeben.",
-      "url_required": "Bitte das eigene Bestellportal auswählen oder seine Adresse eintragen."
+      "url_required": "Bitte ein Bestellportal aus der Liste wählen oder eine andere Adresse eintragen.",
+      "url_both": "Bitte entweder ein Portal aus der Liste wählen oder eine andere Adresse eintragen, nicht beides. Die Auswahl lässt sich über das ✕ im Feld leeren."
     },
     "abort": {
       "already_configured": "Dieses Konto ist bereits eingerichtet.",

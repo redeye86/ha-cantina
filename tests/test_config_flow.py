@@ -32,7 +32,10 @@ async def test_base_url_has_no_default(hass: HomeAssistant) -> None:
 
     selector = result["data_schema"].schema[field]
     config = selector.config
-    assert config["custom_value"] is True
+    assert not config.get("custom_value")
+    custom = next(k for k in result["data_schema"].schema if k == "custom_url")
+    assert isinstance(custom, vol.Optional)
+    assert custom.default is vol.UNDEFINED
     values = [o["value"] for o in config["options"]]
     assert values == [url for _, url, _ in KNOWN_INSTANCES]
     labels = {o["value"]: o["label"] for o in config["options"]}
@@ -47,13 +50,14 @@ async def test_custom_url_is_normalized(hass: HomeAssistant) -> None:
         client_cls.return_value.login = AsyncMock()
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {"base_url": " https://meine-schule.ddns.opc-asp.de/ ", "kartennummer": "1", "passwort": "pw"},
+            {"custom_url": " https://meine-schule.ddns.opc-asp.de/ ", "kartennummer": "1", "passwort": "pw"},
         )
         await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Schulessen"  # default name
     assert "name" not in result["data"]
+    assert "custom_url" not in result["data"]
     assert result["data"]["base_url"] == "https://meine-schule.ddns.opc-asp.de"
     assert client_cls.call_args.kwargs["base_url"] == "https://meine-schule.ddns.opc-asp.de"
     assert result["result"].unique_id == "https://meine-schule.ddns.opc-asp.de_1"
@@ -84,10 +88,10 @@ async def test_invalid_url(hass: HomeAssistant) -> None:
         with patch(FLOW_CLIENT) as client_cls:
             result = await hass.config_entries.flow.async_configure(
                 result["flow_id"],
-                {"base_url": raw, "kartennummer": "1", "passwort": "pw"},
+                {"custom_url": raw, "kartennummer": "1", "passwort": "pw"},
             )
         assert result["type"] is FlowResultType.FORM
-        assert result["errors"] == {"base_url": "invalid_url"}
+        assert result["errors"] == {"custom_url": "invalid_url"}
         client_cls.assert_not_called()
 
 
@@ -125,10 +129,41 @@ async def test_missing_url(hass: HomeAssistant) -> None:
     """Submitting without a portal shows an error instead of picking one."""
     for user_input in (
         {"kartennummer": "1", "passwort": "pw"},
-        {"base_url": "  ", "kartennummer": "1", "passwort": "pw"},
+        {"custom_url": "  ", "kartennummer": "1", "passwort": "pw"},
     ):
         result = await _start(hass)
         with patch(FLOW_CLIENT) as client_cls:
             result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
-        assert result["errors"] == {"base_url": "url_required"}
+        assert result["errors"] == {"base": "url_required"}
         client_cls.assert_not_called()
+
+
+async def test_list_and_custom_url_both_set(hass: HomeAssistant) -> None:
+    """List entry and own address at the same time is ambiguous: ask again."""
+    result = await _start(hass)
+    with patch(FLOW_CLIENT) as client_cls:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                "base_url": "https://schulessen-bestellung.lspb.de",
+                "custom_url": "https://meine-schule.ddns.opc-asp.de",
+                "kartennummer": "1",
+                "passwort": "pw",
+            },
+        )
+    assert result["errors"] == {"base": "url_both"}
+    client_cls.assert_not_called()
+
+
+async def test_list_entry_is_used(hass: HomeAssistant) -> None:
+    """A portal picked from the list is stored as base URL."""
+    result = await _start(hass)
+    with patch(FLOW_CLIENT) as client_cls, patch(SETUP, return_value=True):
+        client_cls.return_value.login = AsyncMock()
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {"base_url": "https://kfgbonn.ddns.opc-asp.de", "kartennummer": "1", "passwort": "pw"},
+        )
+        await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["base_url"] == "https://kfgbonn.ddns.opc-asp.de"

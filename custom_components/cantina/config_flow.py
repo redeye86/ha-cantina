@@ -35,8 +35,14 @@ PASSWORD_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
 )
 
+# Field for an address that is not in the list; never stored on its own,
+# it ends up in CONF_BASE_URL.
+CONF_CUSTOM_URL = "custom_url"
+
 # No default on purpose: every user has to pick or type their own portal,
-# otherwise credentials could end up at somebody else's instance.
+# otherwise credentials could end up at somebody else's instance. A plain
+# dropdown (no custom_value) plus a separate text field below, so typing an
+# own address is visible at a glance.
 BASE_URL_SELECTOR = selector.SelectSelector(
     selector.SelectSelectorConfig(
         options=[
@@ -46,7 +52,6 @@ BASE_URL_SELECTOR = selector.SelectSelector(
             )
             for name, url, tested in KNOWN_INSTANCES
         ],
-        custom_value=True,
         sort=False,
         mode=selector.SelectSelectorMode.DROPDOWN,
     )
@@ -55,10 +60,13 @@ BASE_URL_SELECTOR = selector.SelectSelector(
 STEP_USER_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
-        # Optional on purpose although it is required: the frontend preselects
-        # the first option of a *required* select field (Paderborn). The flow
-        # checks that a portal was chosen and shows "url_required" otherwise.
+        # Both optional on purpose: the frontend preselects the first option
+        # of a *required* select field (Paderborn). The flow itself requires
+        # exactly one of the two and shows an error otherwise.
         vol.Optional(CONF_BASE_URL): BASE_URL_SELECTOR,
+        vol.Optional(CONF_CUSTOM_URL): selector.TextSelector(
+            selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
+        ),
         vol.Required(CONF_KARTENNUMMER): str,
         vol.Required(CONF_PASSWORT): PASSWORD_SELECTOR,
         vol.Optional(CONF_MANDANT): str,
@@ -126,14 +134,19 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            raw_url = (user_input.get(CONF_BASE_URL) or "").strip()
-            base_url = _normalize_base_url(raw_url)
-            if not raw_url:
-                errors[CONF_BASE_URL] = "url_required"
-            elif base_url is None:
-                errors[CONF_BASE_URL] = "invalid_url"
+            selected = (user_input.get(CONF_BASE_URL) or "").strip()
+            custom = (user_input.get(CONF_CUSTOM_URL) or "").strip()
+            base_url: str | None = None
+            if selected and custom:
+                errors["base"] = "url_both"
+            elif not selected and not custom:
+                errors["base"] = "url_required"
             else:
-                user_input = {**user_input, CONF_BASE_URL: base_url}
+                base_url = _normalize_base_url(custom or selected)
+                if base_url is None:
+                    errors[CONF_CUSTOM_URL if custom else CONF_BASE_URL] = "invalid_url"
+
+            if base_url is not None:
                 error = await self._async_check_login(
                     base_url,
                     user_input[CONF_KARTENNUMMER],
@@ -142,13 +155,16 @@ class SchulessenConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
                 if error:
                     errors["base"] = error
-            if not errors:
-                await self.async_set_unique_id(f"{user_input[CONF_BASE_URL]}_{user_input[CONF_KARTENNUMMER]}")
-                self._abort_if_unique_id_configured()
-                # The name only lives in the entry title (renamable in the UI).
-                data = {k: v for k, v in user_input.items() if k != CONF_NAME}
-                title = user_input.get(CONF_NAME, "").strip() or DEFAULT_NAME
-                return self.async_create_entry(title=title, data=data)
+                else:
+                    await self.async_set_unique_id(f"{base_url}_{user_input[CONF_KARTENNUMMER]}")
+                    self._abort_if_unique_id_configured()
+                    # The name only lives in the entry title (renamable in the UI).
+                    data = {
+                        k: v for k, v in user_input.items() if k not in (CONF_NAME, CONF_CUSTOM_URL)
+                    }
+                    data[CONF_BASE_URL] = base_url
+                    title = user_input.get(CONF_NAME, "").strip() or DEFAULT_NAME
+                    return self.async_create_entry(title=title, data=data)
 
         return self.async_show_form(
             step_id="user",

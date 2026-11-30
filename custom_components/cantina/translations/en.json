@@ -3,17 +3,19 @@
     "step": {
       "user": {
         "title": "Cantina – School and canteen meals (OPC)",
-        "description": "Choose your ordering portal or enter its address (e.g. `{example_url}`).\n\n✅ tested with a real login · ⚠️ untested: same software, but the menu and order status could not be verified yet. Please report results as a GitHub issue.",
+        "description": "Add one entry per child or person.\n\n⚠️ = same software, but the menu and order status could not be verified yet. Please report results as a GitHub issue.",
         "data": {
           "name": "Name",
-          "base_url": "Ordering portal (base URL)",
+          "base_url": "Ordering portal",
+          "custom_url": "Other address",
           "kartennummer": "Card number",
           "passwort": "Password",
           "mandant": "Tenant override (optional)"
         },
         "data_description": {
           "name": "Name of the person or child, e.g. “Max”. Becomes the device name and the start of the entity IDs (sensor.max_…). Add one entry with its own name per child.",
-          "base_url": "The address you use in the browser to log in and order, without `/login`."
+          "base_url": "Choose from the list OR enter a different address below. ✅ tested with a real login · ⚠️ untested.",
+          "custom_url": "Only if your portal is not in the list: the address you use in the browser to log in and order, e.g. `{example_url}`"
         }
       },
       "reauth_confirm": {
@@ -29,7 +31,8 @@
       "cannot_connect": "Could not connect to the server.",
       "unknown": "Unexpected error.",
       "invalid_url": "Invalid address. Please enter a full URL starting with https://.",
-      "url_required": "Please choose your ordering portal or enter its address."
+      "url_required": "Please choose an ordering portal from the list or enter a different address.",
+      "url_both": "Please either choose a portal from the list or enter a different address, not both. Clear the selection with the ✕ in the field."
     },
     "abort": {
       "already_configured": "This account is already configured.",
